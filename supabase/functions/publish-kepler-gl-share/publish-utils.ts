@@ -23,6 +23,21 @@ export function decodeJwtSubject(token: string | null) {
   }
 }
 
+// /api/projects/:id?include_meta=1 also returns public and group projects to
+// users who do not own them, so only the owner may publish (and overwrite) the
+// share. Returns the project data for the owner, otherwise null.
+export function readOwnedProjectData(envelope: unknown, userId: string | null) {
+  const record = envelope as {
+    data?: unknown;
+    project?: { user_id?: unknown };
+  } | null;
+  const ownerId = record?.project?.user_id;
+  if (!userId || typeof ownerId !== "string" || ownerId !== userId) {
+    return null;
+  }
+  return record?.data ?? null;
+}
+
 export function cloneJson<T>(value: T): T {
   return JSON.parse(JSON.stringify(value));
 }
