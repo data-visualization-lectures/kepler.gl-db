@@ -39,6 +39,8 @@ export default function useFetchJson({
   const [loading, setLoading] = useState<boolean>(false);
 
   useEffect(() => {
+    // ignore results of requests that were superseded by a newer url
+    let cancelled = false;
     const getAndProcessMetadata = async () => {
       setError(null);
       setData(null);
@@ -58,6 +60,10 @@ export default function useFetchJson({
             rawMetadata = await response.json();
           }
 
+          if (cancelled) {
+            return;
+          }
+
           if (!rawMetadata) {
             throw new Error('Failed to fetch metadata');
           }
@@ -70,13 +76,23 @@ export default function useFetchJson({
             setData(processedMetadata);
           }
         } catch (metadataError) {
+          if (cancelled) {
+            return;
+          }
           setError(metadataError as Error);
         }
+        setLoading(false);
+      } else {
+        // a request superseded by an empty url doesn't reset the loading state itself
         setLoading(false);
       }
     };
 
     getAndProcessMetadata();
+
+    return () => {
+      cancelled = true;
+    };
   }, [url, rasterTileType, options, process]);
 
   return {data, loading, error};

@@ -161,14 +161,16 @@ const RasterTileForm: React.FC<RasterTileFormProps> = ({setResponse}) => {
     (event: React.ChangeEvent<HTMLInputElement>) => {
       event.preventDefault();
       const {value} = event.target;
-      setPreset(null);
       setMetadataUrl(value);
 
-      if (!tileNameWasModified) {
+      // a name taken from a preset doesn't describe a manually entered url
+      if (!tileNameWasModified || preset) {
         setTileName(getTileNameFromUrl(value));
+        setTileNameWasModified(false);
       }
+      setPreset(null);
     },
-    [tileNameWasModified]
+    [tileNameWasModified, preset]
   );
 
   const onPresetSelect = useCallback((newPreset: TilesetPreset | null) => {

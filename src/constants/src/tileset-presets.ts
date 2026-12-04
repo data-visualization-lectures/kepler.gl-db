@@ -15,7 +15,7 @@ export type TilesetPreset = {
   /** Data provider, shown below the preset list */
   attribution?: string;
   attributionUrl?: string;
-  /** XYZ raster tiles only: zoom levels served by the tile server */
+  /** Zoom levels served by the tile server, for tilesets without metadata */
   minZoom?: number;
   maxZoom?: number;
 };
@@ -37,6 +37,8 @@ export const DEFAULT_TILESET_PRESETS: TilesetPresets = {
       id: 'gsi-optimal-bvmap',
       name: '地理院 最適化ベクトルタイル',
       url: 'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf',
+      minZoom: 4,
+      maxZoom: 16,
       attribution: '国土地理院',
       attributionUrl: 'https://github.com/gsi-cyberjapan/optimal_bvmap'
     },

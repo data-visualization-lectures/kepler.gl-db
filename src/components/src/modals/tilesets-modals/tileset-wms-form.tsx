@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import styled from 'styled-components';
 import {WMSCapabilities} from '@loaders.gl/wms';
 
@@ -50,6 +50,8 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
   const [error, setError] = useState<Error | null>(null);
   const [wmsData, setWMSData] = useState<WMSData | null>(null);
   const [preset, setPreset] = useState<TilesetPreset | null>(null);
+  // only the latest GetCapabilities request may update the form
+  const requestIdRef = useRef<number>(0);
 
   const onLayerNameChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -60,10 +62,12 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
   );
 
   const updateWmsUrl = useCallback(async (newWmsUrl: string, currentLayerName: string) => {
+    const requestId = ++requestIdRef.current;
     setWmsUrl(newWmsUrl);
 
     if (!validateUrl(newWmsUrl)) {
       setWMSData(null);
+      setLoading(false);
       return;
     }
 
@@ -73,6 +77,9 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
       setError(null);
 
       const data = await getWMSCapabilities(newWmsUrl);
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
 
       const datasetMetadata = wmsCapabilitiesToDatasetMetadata(data);
 
@@ -88,20 +95,27 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
         version: datasetMetadata.version
       });
     } catch (err) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
       setError(err instanceof Error ? err : new Error('Unknown error'));
       setWMSData(null);
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   }, []);
 
   const onWmsUrlChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
       event.preventDefault();
-      setPreset(null);
-      updateWmsUrl(event.target.value, layerName);
+      // a name taken from a preset doesn't describe a manually entered url
+      const currentLayerName = preset ? '' : layerName;
+      if (preset) {
+        setPreset(null);
+        setLayerName('');
+      }
+      updateWmsUrl(event.target.value, currentLayerName);
     },
-    [layerName, updateWmsUrl]
+    [layerName, preset, updateWmsUrl]
   );
 
   const onPresetSelect = useCallback(

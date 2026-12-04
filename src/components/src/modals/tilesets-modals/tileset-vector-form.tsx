@@ -41,6 +41,9 @@ export type VectorTilesetFormData = {
   name: string;
   dataUrl: string;
   metadataUrl?: string;
+  /** Zoom levels served by the tile server, for tilesets without metadata */
+  minZoom?: number;
+  maxZoom?: number;
 };
 
 export type VectorTileDatasetCreationAttributes = Merge<
@@ -53,7 +56,9 @@ export type VectorTileDatasetCreationAttributes = Merge<
 export function getDatasetAttributesFromVectorTile({
   name,
   dataUrl,
-  metadataUrl
+  metadataUrl,
+  minZoom,
+  maxZoom
 }: VectorTilesetFormData): VectorTileDatasetCreationAttributes {
   return {
     name,
@@ -62,7 +67,9 @@ export function getDatasetAttributesFromVectorTile({
       type: REMOTE_TILE,
       remoteTileFormat: isPMTilesUrl(dataUrl) ? RemoteTileFormat.PMTILES : RemoteTileFormat.MVT,
       tilesetDataUrl: dataUrl,
-      tilesetMetadataUrl: metadataUrl
+      tilesetMetadataUrl: metadataUrl,
+      ...(minZoom !== undefined ? {minZoom} : {}),
+      ...(maxZoom !== undefined ? {maxZoom} : {})
     }
   };
 }
@@ -79,6 +86,8 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
   const [preset, setPreset] = useState<TilesetPreset | null>(null);
   // a preset comes with its own name, don't replace it with the name from the metadata
   const keepTileNameRef = useRef<boolean>(false);
+  // only the latest metadata url check may update the form
+  const requestIdRef = useRef<number>(0);
 
   const onTileNameChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -92,6 +101,7 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
     setPreset(newPreset);
     keepTileNameRef.current = Boolean(newPreset);
     if (newPreset) {
+      requestIdRef.current++;
       const usePMTiles = isPMTilesUrl(newPreset.url);
       setInitialFetchError(null);
       setTileName(newPreset.name);
@@ -113,16 +123,29 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
     async (event: React.ChangeEvent<HTMLInputElement>) => {
       event.preventDefault();
       const newTileUrl = event.target.value;
-      setPreset(null);
+      const requestId = ++requestIdRef.current;
+      // name and metadata url taken from a preset don't describe a manually entered url
+      const currentMetadataUrl = preset ? '' : metadataUrl;
+      const currentTileName = preset ? '' : tileName;
+      if (preset) {
+        setPreset(null);
+        setMetadataUrl('');
+      }
       keepTileNameRef.current = false;
       setTileUrl(newTileUrl);
+      if (!currentTileName) {
+        setTileName(newTileUrl.split('/').pop() || newTileUrl);
+      }
 
       const usePMTiles = isPMTilesUrl(newTileUrl);
       const potentialMetadataUrl = usePMTiles ? newTileUrl : getMetaUrl(newTileUrl);
-      if (!metadataUrl && potentialMetadataUrl) {
+      if (!currentMetadataUrl && potentialMetadataUrl) {
         // check if URL exists before setting it as the metadata URL
         // Note: The {method: HEAD} request often fails, likely due to individual storage settings.
         const resp = usePMTiles ? ({ok: true} as Response) : await fetch(potentialMetadataUrl);
+        if (requestId !== requestIdRef.current) {
+          return;
+        }
         if (resp.ok) {
           setInitialFetchError(null);
           setMetadataUrl(potentialMetadataUrl);
@@ -134,11 +157,8 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
       } else {
         setInitialFetchError(null);
       }
-      if (!tileName) {
-        setTileName(newTileUrl.split('/').pop() || newTileUrl);
-      }
     },
-    [setTileUrl, tileName, setMetadataUrl, metadataUrl]
+    [setTileUrl, tileName, setMetadataUrl, metadataUrl, preset]
   );
 
   const process = useMemo(() => {
@@ -176,7 +196,9 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
       const dataset = getDatasetAttributesFromVectorTile({
         name: tileName,
         dataUrl: tileUrl,
-        metadataUrl: metadataUrl ?? undefined
+        metadataUrl: metadataUrl ?? undefined,
+        minZoom: preset?.minZoom,
+        maxZoom: preset?.maxZoom
       });
       setResponse({
         metadata,
@@ -200,7 +222,8 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
     initialFetchError,
     tileUrl,
     tileName,
-    metadataUrl
+    metadataUrl,
+    preset
   ]);
 
   useEffect(() => {
