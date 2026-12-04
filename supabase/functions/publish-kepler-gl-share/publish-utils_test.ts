@@ -7,6 +7,7 @@ import {
   getProjectApiPublicStatus,
   normalizeShareOrigin,
   readDatavizAccessToken,
+  readOwnedProjectData,
   resolveShareTitle,
 } from "./publish-utils.ts";
 
@@ -67,6 +68,21 @@ Deno.test("decodeJwtSubject returns null for invalid tokens", () => {
   assertEquals(decodeJwtSubject(null), null);
   assertEquals(decodeJwtSubject("not-a-jwt"), null);
   assertEquals(decodeJwtSubject(createJwtPayload({ sub: 123 })), null);
+});
+
+Deno.test("readOwnedProjectData returns the project data only to its owner", () => {
+  const data = { config: { visState: {} } };
+  const envelope = { data, project: { user_id: "user-123" } };
+
+  assertEquals(readOwnedProjectData(envelope, "user-123"), data);
+  assertEquals(readOwnedProjectData(envelope, "other-user"), null);
+  assertEquals(readOwnedProjectData(envelope, null), null);
+});
+
+Deno.test("readOwnedProjectData rejects responses without an owner", () => {
+  assertEquals(readOwnedProjectData({ config: {} }, "user-123"), null);
+  assertEquals(readOwnedProjectData({ data: {}, project: {} }, "user-123"), null);
+  assertEquals(readOwnedProjectData(null, "user-123"), null);
 });
 
 Deno.test("cloneJson returns detached JSON-safe data", () => {

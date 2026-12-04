@@ -21,11 +21,18 @@ import {
   getProjectApiPublicStatus,
   normalizeShareOrigin,
   readDatavizAccessToken,
+  readOwnedProjectData,
   resolveShareTitle,
 } from "./publish-utils.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
-const SUPABASE_SERVICE_ROLE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+// SUPABASE_SECRET_KEYS is a JSON object keyed by key name. The legacy
+// service_role key stops working once legacy API keys are disabled.
+function secretKey(): string {
+  const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+  return keys.default ?? Object.values(keys)[0] ??
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+}
 const DATAVIZ_API_URL = Deno.env.get("DATAVIZ_API_URL") ||
   "https://api.dataviz.jp";
 const SHARE_ORIGIN = normalizeShareOrigin(Deno.env.get("KEPLER_SHARE_ORIGIN"));
@@ -33,7 +40,7 @@ const SHARE_TABLE = "kepler_gl_shares";
 const SHARE_BUCKET = "kepler-gl-shares";
 const SNAPSHOT_TTL_SECONDS = 60 * 60;
 
-const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+const supabase = createClient(SUPABASE_URL, secretKey(), {
   auth: { persistSession: false },
 });
 
@@ -41,7 +48,7 @@ const corsHeaders = createCorsHeaders(["POST", "OPTIONS"]);
 
 async function loadSavedProject(projectId: string, accessToken: string) {
   const response = await fetch(
-    `${DATAVIZ_API_URL}/api/projects/${encodeURIComponent(projectId)}`,
+    `${DATAVIZ_API_URL}/api/projects/${encodeURIComponent(projectId)}?include_meta=1`,
     {
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -68,8 +75,18 @@ async function loadSavedProject(projectId: string, accessToken: string) {
     );
   }
 
-  const projectData = await response.json();
-  if (!projectData || typeof projectData !== "object") {
+  const projectData = readOwnedProjectData(
+    await response.json(),
+    decodeJwtSubject(accessToken),
+  );
+  if (projectData === null) {
+    throw new HttpError(
+      403,
+      "forbidden",
+      "Only the project owner can publish a share",
+    );
+  }
+  if (typeof projectData !== "object") {
     throw new HttpError(
       502,
       "invalid_project_payload",
