@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import { LOCALES } from '../locales';
+import {LOCALES} from '../locales';
 
 export default {
   property: {
@@ -671,7 +671,10 @@ ${'```'}
   tilesetSetup: {
     header: 'Setup Vector Tiles',
     rasterTileHeader: 'Setup Raster Tiles',
-    addTilesetText: 'Add Tileset'
+    addTilesetText: 'Add Tileset',
+    preset: 'Preset',
+    presetPlaceholder: 'Choose a preset or enter a URL below',
+    presetAttribution: 'Source'
   },
   geocoder: {
     title: 'Enter an address or coordinates, ex 37.79,-122.40'

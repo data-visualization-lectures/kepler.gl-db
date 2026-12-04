@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useMemo, useState} from 'react';
 import styled from 'styled-components';
 
 import {PMTilesMetadata} from '@loaders.gl/pmtiles';
 
-import {isPMTilesUrl, validateUrl} from '@kepler.gl/common-utils';
-import {DatasetType, RasterTileType, PMTilesType} from '@kepler.gl/constants';
+import {isPMTilesUrl, isXyzTileUrl, validateUrl} from '@kepler.gl/common-utils';
+import {DatasetType, RasterTileType, PMTilesType, TilesetPreset} from '@kepler.gl/constants';
 import {JsonObjectOrArray} from '@kepler.gl/types';
 import {parseRasterMetadata, parseVectorMetadata} from '@kepler.gl/table';
 import {getApplicationConfig} from '@kepler.gl/utils';
@@ -16,11 +16,12 @@ import {default as useFetchJson} from '../../hooks/use-fetch-raster-tile-metadat
 import {DatasetCreationAttributes, MetaResponse} from './common';
 import {InputLight} from '../../common';
 import {Help} from '../../common/icons';
+import TilesetPresetSelect from './tileset-preset-select';
 
 const TilesetInputContainer = styled.div`
   display: grid;
-  grid-template-rows: repeat(3, 1fr);
-  row-gap: 0px;
+  grid-template-rows: repeat(4, auto);
+  row-gap: 12px;
   font-size: 12px;
 `;
 
@@ -40,6 +41,40 @@ export type RasterTilesetMeta = {
   metadataUrl: string;
   rasterTileServerUrls?: string[];
 };
+
+export type XYZRasterTileMetadata = {
+  pmtilesType: PMTilesType.RASTER;
+  rasterTileType: RasterTileType.XYZ;
+  minZoom?: number;
+  maxZoom?: number;
+  attribution?: string;
+};
+
+/**
+ * Metadata for image tiles served from a `{z}/{x}/{y}` url template.
+ * Such tilesets have no metadata to fetch, so it is created from the preset when there is one.
+ */
+export function getXYZRasterTileMetadata(preset?: TilesetPreset | null): XYZRasterTileMetadata {
+  return {
+    // XYZ image tiles are rendered the same way as raster .pmtiles
+    pmtilesType: PMTilesType.RASTER,
+    rasterTileType: RasterTileType.XYZ,
+    ...(preset?.minZoom !== undefined ? {minZoom: preset.minZoom} : {}),
+    ...(preset?.maxZoom !== undefined ? {maxZoom: preset.maxZoom} : {}),
+    ...(preset?.attribution ? {attribution: preset.attribution} : {})
+  };
+}
+
+/** Name suggested for a tileset url: its last path segment that isn't a tile placeholder */
+function getTileNameFromUrl(url: string): string {
+  return (
+    url
+      .split('?')[0]
+      .split('/')
+      .filter(segment => segment && !/\{[xyz]\}/.test(segment))
+      .pop() || ''
+  );
+}
 
 export function getDatasetAttributesFromRasterTile({
   name,
@@ -105,6 +140,7 @@ const RasterTileForm: React.FC<RasterTileFormProps> = ({setResponse}) => {
   const [tileName, setTileName] = useState<string>('');
   const [tileNameWasModified, setTileNameWasModified] = useState<boolean>(false);
   const [metadataUrl, setMetadataUrl] = useState<string>('');
+  const [preset, setPreset] = useState<TilesetPreset | null>(null);
   const [rasterTileServerUrls, setRasterTileServerUrls] = useState<string>(
     (getApplicationConfig().rasterServerUrls || []).join(',')
   );
@@ -127,12 +163,24 @@ const RasterTileForm: React.FC<RasterTileFormProps> = ({setResponse}) => {
       const {value} = event.target;
       setMetadataUrl(value);
 
-      if (!tileNameWasModified) {
-        setTileName(value.split('/').filter(Boolean).pop() || '');
+      // a name taken from a preset doesn't describe a manually entered url
+      if (!tileNameWasModified || preset) {
+        setTileName(getTileNameFromUrl(value));
+        setTileNameWasModified(false);
       }
+      setPreset(null);
     },
-    [tileNameWasModified]
+    [tileNameWasModified, preset]
   );
+
+  const onPresetSelect = useCallback((newPreset: TilesetPreset | null) => {
+    setPreset(newPreset);
+    if (newPreset) {
+      setTileName(newPreset.name);
+      setTileNameWasModified(true);
+      setMetadataUrl(newPreset.url);
+    }
+  }, []);
 
   const onRasterTileServerUrlsChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -142,15 +190,24 @@ const RasterTileForm: React.FC<RasterTileFormProps> = ({setResponse}) => {
     [setRasterTileServerUrls]
   );
 
+  // XYZ image tiles have no metadata to fetch
+  const isXyz = isXyzTileUrl(clearedMetadataUrl);
+  const xyzMetadata = useMemo(
+    () => (isXyz ? getXYZRasterTileMetadata(preset) : null),
+    [isXyz, preset]
+  );
+
   const {
-    data: metadata,
+    data: fetchedMetadata,
     loading,
     error: metaError
   } = useFetchJson({
-    url: clearedMetadataUrl,
+    url: isXyz ? null : clearedMetadataUrl,
     rasterTileType: isPMTilesUrl(clearedMetadataUrl) ? RasterTileType.PMTILES : RasterTileType.STAC,
     process: parseMetadataAllowCollections
   });
+
+  const metadata = (xyzMetadata ?? fetchedMetadata) as typeof fetchedMetadata;
 
   useEffect(() => {
     if (tileName && clearedMetadataUrl) {
@@ -227,6 +284,11 @@ const RasterTileForm: React.FC<RasterTileFormProps> = ({setResponse}) => {
 
   return (
     <TilesetInputContainer>
+      <TilesetPresetSelect
+        presets={getApplicationConfig().tilesetPresets?.rasterTile}
+        selectedPreset={preset}
+        onSelect={onPresetSelect}
+      />
       <div>
         <label htmlFor="tileset-name">Name</label>
         <InputLight
@@ -255,7 +317,8 @@ const RasterTileForm: React.FC<RasterTileFormProps> = ({setResponse}) => {
           onChange={onMetadataUrlChange}
         />
         <TilesetInputDescription>
-          Supports raster .pmtiles. Limited support for STAC Items and Collections.
+          Supports raster .pmtiles and image tiles with &#123;z&#125;/&#123;x&#125;/&#123;y&#125;
+          URL. Limited support for STAC Items and Collections.
         </TilesetInputDescription>
       </div>
       {showServerInput && (

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import { LOCALES } from '../locales';
+import {LOCALES} from '../locales';
 
 export default {
   property: {
@@ -19,7 +19,7 @@ export default {
     sum: '合計',
     pointCount: '点の数'
   },
-    placeholder: {
+  placeholder: {
     search: '検索',
     selectField: 'フィールドを選択',
     selectLayer: 'レイヤを選択',
@@ -637,7 +637,10 @@ ${'```'}
   tilesetSetup: {
     header: 'ベクタータイルの設定',
     rasterTileHeader: 'ラスタータイルの設定',
-    addTilesetText: 'タイルセットを追加'
+    addTilesetText: 'タイルセットを追加',
+    preset: 'プリセット',
+    presetPlaceholder: 'プリセットから選ぶ、または下にURLを入力',
+    presetAttribution: '出典'
   },
   mapLegend: {
     layers: {

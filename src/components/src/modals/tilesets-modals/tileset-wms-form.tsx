@@ -1,16 +1,24 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import React, {useCallback, useEffect, useState} from 'react';
+import React, {useCallback, useEffect, useRef, useState} from 'react';
 import styled from 'styled-components';
 import {WMSCapabilities} from '@loaders.gl/wms';
 
 import {validateUrl} from '@kepler.gl/common-utils';
-import {DatasetType, REMOTE_TILE, RemoteTileFormat, WMSDatasetMetadata} from '@kepler.gl/constants';
+import {
+  DatasetType,
+  REMOTE_TILE,
+  RemoteTileFormat,
+  TilesetPreset,
+  WMSDatasetMetadata
+} from '@kepler.gl/constants';
 import {getWMSCapabilities, wmsCapabilitiesToDatasetMetadata} from '@kepler.gl/table';
+import {getApplicationConfig} from '@kepler.gl/utils';
 
 import {MetaResponse} from './common';
 import {InputLight} from '../../common';
+import TilesetPresetSelect from './tileset-preset-select';
 
 const TilesetInputContainer = styled.div`
   display: grid;
@@ -23,17 +31,6 @@ const TilesetInputDescription = styled.div`
   text-align: center;
   color: ${props => props.theme.AZURE200};
   font-size: 11px;
-`;
-
-const ExampleUrlsContainer = styled.div`
-  text-align: left;
-  color: ${props => props.theme.AZURE200};
-  font-size: 11px;
-
-  .example-url {
-    margin-top: 8px;
-    display: block;
-  }
 `;
 
 type WMSTileFormProps = {
@@ -52,6 +49,9 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<Error | null>(null);
   const [wmsData, setWMSData] = useState<WMSData | null>(null);
+  const [preset, setPreset] = useState<TilesetPreset | null>(null);
+  // only the latest GetCapabilities request may update the form
+  const requestIdRef = useRef<number>(0);
 
   const onLayerNameChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -61,45 +61,72 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
     [setLayerName]
   );
 
-  const onWmsUrlChange = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      event.preventDefault();
-      const newWmsUrl = event.target.value;
-      setWmsUrl(newWmsUrl);
+  const updateWmsUrl = useCallback(async (newWmsUrl: string, currentLayerName: string) => {
+    const requestId = ++requestIdRef.current;
+    setWmsUrl(newWmsUrl);
 
-      if (!validateUrl(newWmsUrl)) {
-        setWMSData(null);
+    if (!validateUrl(newWmsUrl)) {
+      setWMSData(null);
+      setLoading(false);
+      return;
+    }
+
+    // Fetch WMS GetCapabilities
+    try {
+      setLoading(true);
+      setError(null);
+
+      const data = await getWMSCapabilities(newWmsUrl);
+      if (requestId !== requestIdRef.current) {
         return;
       }
 
-      // Fetch WMS GetCapabilities
-      try {
-        setLoading(true);
-        setError(null);
+      const datasetMetadata = wmsCapabilitiesToDatasetMetadata(data);
 
-        const data = await getWMSCapabilities(newWmsUrl);
+      // Extract name or title from GetCapabilities response
+      const serviceTitle = data?.title || data?.name;
+      if (serviceTitle && !currentLayerName) {
+        setLayerName(serviceTitle);
+      }
 
-        const datasetMetadata = wmsCapabilitiesToDatasetMetadata(data);
+      setWMSData({
+        metadata: data,
+        layers: datasetMetadata.layers,
+        version: datasetMetadata.version
+      });
+    } catch (err) {
+      if (requestId !== requestIdRef.current) {
+        return;
+      }
+      setError(err instanceof Error ? err : new Error('Unknown error'));
+      setWMSData(null);
+    }
+    setLoading(false);
+  }, []);
 
-        // Extract name or title from GetCapabilities response
-        const serviceTitle = data?.title || data?.name;
-        if (serviceTitle && !layerName) {
-          setLayerName(serviceTitle);
-        }
+  const onWmsUrlChange = useCallback(
+    (event: React.ChangeEvent<HTMLInputElement>) => {
+      event.preventDefault();
+      // a name taken from a preset doesn't describe a manually entered url
+      const currentLayerName = preset ? '' : layerName;
+      if (preset) {
+        setPreset(null);
+        setLayerName('');
+      }
+      updateWmsUrl(event.target.value, currentLayerName);
+    },
+    [layerName, preset, updateWmsUrl]
+  );
 
-        setWMSData({
-          metadata: data,
-          layers: datasetMetadata.layers,
-          version: datasetMetadata.version
-        });
-      } catch (err) {
-        setError(err instanceof Error ? err : new Error('Unknown error'));
-        setWMSData(null);
-      } finally {
-        setLoading(false);
+  const onPresetSelect = useCallback(
+    (newPreset: TilesetPreset | null) => {
+      setPreset(newPreset);
+      if (newPreset) {
+        setLayerName(newPreset.name);
+        updateWmsUrl(newPreset.url, newPreset.name);
       }
     },
-    [layerName]
+    [updateWmsUrl]
   );
 
   useEffect(() => {
@@ -134,6 +161,11 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
 
   return (
     <TilesetInputContainer>
+      <TilesetPresetSelect
+        presets={getApplicationConfig().tilesetPresets?.wms}
+        selectedPreset={preset}
+        onSelect={onPresetSelect}
+      />
       <div>
         <label htmlFor="layer-name">Name</label>
         <InputLight
@@ -152,18 +184,6 @@ const TilesetWMSForm: React.FC<WMSTileFormProps> = ({setResponse}) => {
           onChange={onWmsUrlChange}
         />
         <TilesetInputDescription>Provide a valid WMS service URL.</TilesetInputDescription>
-      </div>
-      <div>
-        <TilesetInputDescription>For example, try a public WMS URL:</TilesetInputDescription>
-        <ExampleUrlsContainer>
-          <div className="example-url">• https://ows.terrestris.de/osm/service</div>
-          <div className="example-url">
-            • https://opengeo.ncep.noaa.gov/geoserver/conus/conus_cref_qcd/ows
-          </div>
-          <div className="example-url">
-            • https://gibs.earthdata.nasa.gov/wms/epsg4326/best/wms.cgi
-          </div>
-        </ExampleUrlsContainer>
       </div>
     </TilesetInputContainer>
   );
