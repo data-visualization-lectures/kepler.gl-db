@@ -72,3 +72,11 @@ export function validateUrl(str) {
  * @returns True if the URL includes '.pmtiles', otherwise false.
  */
 export const isPMTilesUrl = (url?: string | null) => url?.includes('.pmtiles');
+
+/**
+ * Checks whether a given URL is a tile url template with {z}, {x} and {y} placeholders.
+ * @param url The URL to check.
+ * @returns True if the URL contains all three placeholders, otherwise false.
+ */
+export const isXyzTileUrl = (url?: string | null): boolean =>
+  Boolean(url && ['{z}', '{x}', '{y}'].every(placeholder => url.includes(placeholder)));

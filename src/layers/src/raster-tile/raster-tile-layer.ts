@@ -8,7 +8,7 @@ import {Texture2DProps} from '@luma.gl/webgl';
 import memoize from 'lodash/memoize';
 
 import {PathLayer} from '@deck.gl/layers/typed';
-import {DatasetType, PMTilesType, LAYER_TYPES} from '@kepler.gl/constants';
+import {DatasetType, PMTilesType, RasterTileType, LAYER_TYPES} from '@kepler.gl/constants';
 import {RasterLayer, RasterMeshLayer} from '@kepler.gl/deckgl-layers';
 import {
   LayerBaseConfig,
@@ -31,6 +31,12 @@ import {rasterVisConfigs, PRESET_OPTIONS, DATA_SOURCE_COLOR_DEFAULTS} from './co
 import {getModules} from './gpu-utils';
 import {getSTACImageRequests, loadImages, loadTerrain} from './image';
 import RasterIcon from './raster-tile-icon';
+import {
+  XYZTileSource,
+  XYZ_TILE_SIZE,
+  XYZ_DEFAULT_MIN_ZOOM,
+  XYZ_DEFAULT_MAX_ZOOM
+} from './xyz-tile-source';
 import {
   getDataSourceParams,
   getMaxRequests,
@@ -243,15 +249,19 @@ export default class RasterTileLayer extends KeplerLayer {
       this.updateLayerMeta(dataset as KeplerRasterDataset);
     }
 
-    let tileSource: PMTilesTileSource | null = null;
+    let tileSource: PMTilesTileSource | XYZTileSource | null = null;
     if (dataset.metadata?.pmtilesType === PMTilesType.RASTER) {
       const metadataUrl = dataset.metadata.metadataUrl;
       // use the old tile source if it exists and matches the new metadataUrl
       const {dataset: oldDataset, tileSource: oldTileSource} = oldLayerData || {};
       if (oldDataset === dataset && oldTileSource?.data === metadataUrl) {
         tileSource = oldLayerData.tileSource;
+      } else if (!metadataUrl) {
+        tileSource = null;
+      } else if (dataset.metadata.rasterTileType === RasterTileType.XYZ) {
+        tileSource = new XYZTileSource(metadataUrl);
       } else {
-        tileSource = metadataUrl ? PMTilesSource.createDataSource(metadataUrl, {}) : null;
+        tileSource = PMTilesSource.createDataSource(metadataUrl, {});
       }
     }
 
@@ -563,8 +573,9 @@ export default class RasterTileLayer extends KeplerLayer {
 
     const tileSource = data.tileSource;
     const showTileBorders = false;
-    const minZoom = metadata.minZoom || 0;
-    const maxZoom = metadata.maxZoom || 30;
+    const isXyz = data?.dataset?.metadata?.rasterTileType === RasterTileType.XYZ;
+    const minZoom = metadata.minZoom || (isXyz ? XYZ_DEFAULT_MIN_ZOOM : 0);
+    const maxZoom = metadata.maxZoom || (isXyz ? XYZ_DEFAULT_MAX_ZOOM : 30);
 
     const shouldLoadTerrain = getShouldLoadTerrain(metadata, mapState, visConfig);
 
@@ -584,8 +595,9 @@ export default class RasterTileLayer extends KeplerLayer {
 
         minZoom,
         maxZoom,
-        tileSize: 512 / devicePixelRatio,
-        zoomOffset: devicePixelRatio === 1 ? -1 : 0,
+        // XYZ image tiles are 256px, show them at their native zoom level
+        tileSize: isXyz ? XYZ_TILE_SIZE : 512 / devicePixelRatio,
+        zoomOffset: isXyz || devicePixelRatio !== 1 ? 0 : -1,
         // @ts-expect-error - TS doesn't know we'll pass appropriate props here
         renderSubLayers: renderSubLayersPMTiles,
 

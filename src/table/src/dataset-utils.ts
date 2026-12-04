@@ -10,6 +10,7 @@ import {
   DatasetType,
   RasterTileDatasetMetadata,
   PMTilesType,
+  RasterTileType,
   RemoteTileFormat,
   VectorTileDatasetMetadata,
   WMSDatasetMetadata
@@ -204,9 +205,15 @@ async function refreshVectorTileMetadata(
 }
 
 async function refreshRasterTileMetadata(datasetInfo: CreateTableProps): Promise<any | null> {
-  const {metadataUrl, pmtilesType} = (datasetInfo.opts.metadata as RasterTileDatasetMetadata) || {};
+  const {metadataUrl, pmtilesType, rasterTileType} =
+    (datasetInfo.opts.metadata as RasterTileDatasetMetadata) || {};
 
   if (typeof metadataUrl !== 'string') {
+    return null;
+  }
+
+  // XYZ image tiles have no remote metadata, keep the saved one
+  if (rasterTileType === RasterTileType.XYZ) {
     return null;
   }
 

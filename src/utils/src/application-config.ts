@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import {KEPLER_UNFOLDED_BUCKET} from '@kepler.gl/constants';
-import type {BaseMapLibraryType} from '@kepler.gl/constants';
+import {KEPLER_UNFOLDED_BUCKET, DEFAULT_TILESET_PRESETS} from '@kepler.gl/constants';
+import type {BaseMapLibraryType, TilesetPresets} from '@kepler.gl/constants';
 
 import type {DatabaseAdapter} from './application-config-types';
 
@@ -72,6 +72,9 @@ export type KeplerApplicationConfig = {
   // WMS layer config -- Experimental
   // WMS layer is under development and not ready for production use. Disabled by default.
   enableWMSLayer?: boolean;
+
+  /** Ready-made tilesets offered in the "Add Data > Tileset" forms. Empty lists hide the picker. */
+  tilesetPresets?: TilesetPresets;
 };
 
 const DEFAULT_APPLICATION_CONFIG: Required<KeplerApplicationConfig> = {
@@ -124,7 +127,9 @@ const DEFAULT_APPLICATION_CONFIG: Required<KeplerApplicationConfig> = {
   rasterServerMaxPerServerRequests: 0,
 
   // WMS layer config
-  enableWMSLayer: true
+  enableWMSLayer: true,
+
+  tilesetPresets: DEFAULT_TILESET_PRESETS
 };
 
 const applicationConfig: Required<KeplerApplicationConfig> = DEFAULT_APPLICATION_CONFIG;

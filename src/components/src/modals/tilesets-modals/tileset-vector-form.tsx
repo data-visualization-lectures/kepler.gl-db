@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import React, {useCallback, useEffect, useState, useMemo} from 'react';
+import React, {useCallback, useEffect, useState, useMemo, useRef} from 'react';
 import styled from 'styled-components';
 
 import {isPMTilesUrl} from '@kepler.gl/common-utils';
@@ -9,6 +9,7 @@ import {
   DatasetType,
   PMTilesType,
   RemoteTileFormat,
+  TilesetPreset,
   VectorTileDatasetMetadata,
   REMOTE_TILE
 } from '@kepler.gl/constants';
@@ -16,14 +17,16 @@ import {TileJSON} from '@loaders.gl/mvt';
 import {PMTilesMetadata} from '@loaders.gl/pmtiles';
 import {getMetaUrl, parseVectorMetadata, VectorTileMetadata} from '@kepler.gl/table';
 import {Merge} from '@kepler.gl/types';
+import {getApplicationConfig} from '@kepler.gl/utils';
 
 import {default as useFetchVectorTileMetadata} from '../../hooks/use-fetch-vector-tile-metadata';
 import {DatasetCreationAttributes, MetaResponse} from './common';
 import {InputLight} from '../../common';
+import TilesetPresetSelect from './tileset-preset-select';
 
 const TilesetInputContainer = styled.div`
   display: grid;
-  grid-template-rows: repeat(3, 1fr);
+  grid-template-rows: repeat(3, auto);
   row-gap: 18px;
   font-size: 12px;
 `;
@@ -73,6 +76,9 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
   const [tileUrl, setTileUrl] = useState<string>('');
   const [metadataUrl, setMetadataUrl] = useState<string | null>('');
   const [initialFetchError, setInitialFetchError] = useState<Error | null>(null);
+  const [preset, setPreset] = useState<TilesetPreset | null>(null);
+  // a preset comes with its own name, don't replace it with the name from the metadata
+  const keepTileNameRef = useRef<boolean>(false);
 
   const onTileNameChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -81,6 +87,19 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
     },
     [setTileName]
   );
+
+  const onPresetSelect = useCallback((newPreset: TilesetPreset | null) => {
+    setPreset(newPreset);
+    keepTileNameRef.current = Boolean(newPreset);
+    if (newPreset) {
+      const usePMTiles = isPMTilesUrl(newPreset.url);
+      setInitialFetchError(null);
+      setTileName(newPreset.name);
+      setTileUrl(newPreset.url);
+      // Presets without metadata are added as is, their fields aren't available for styling
+      setMetadataUrl(newPreset.metadataUrl ?? (usePMTiles ? newPreset.url : ''));
+    }
+  }, []);
 
   const onTileMetaUrlChange = useCallback(
     (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -94,6 +113,8 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
     async (event: React.ChangeEvent<HTMLInputElement>) => {
       event.preventDefault();
       const newTileUrl = event.target.value;
+      setPreset(null);
+      keepTileNameRef.current = false;
       setTileUrl(newTileUrl);
 
       const usePMTiles = isPMTilesUrl(newTileUrl);
@@ -185,7 +206,7 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
   useEffect(() => {
     if (metadata) {
       const name = (metadata as VectorTileMetadata).name;
-      if (name) {
+      if (name && !keepTileNameRef.current) {
         setTileName(name);
       }
     }
@@ -193,6 +214,11 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
 
   return (
     <TilesetInputContainer>
+      <TilesetPresetSelect
+        presets={getApplicationConfig().tilesetPresets?.vectorTile}
+        selectedPreset={preset}
+        onSelect={onPresetSelect}
+      />
       <div>
         <label htmlFor="tileset-name">Name</label>
         <InputLight

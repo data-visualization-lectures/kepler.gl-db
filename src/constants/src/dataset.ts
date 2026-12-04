@@ -54,11 +54,19 @@ export type RasterTileRemoteMetadata = {
 
 export enum RasterTileType {
   STAC = 'stac',
-  PMTILES = 'pmtiles'
+  PMTILES = 'pmtiles',
+  /** Plain image tiles served from a `{z}/{x}/{y}` url template */
+  XYZ = 'xyz'
 }
 
 export type RasterTileMetadataSourceType = {
+  /**
+   * RASTER for tilesets rendered as plain rgba images.
+   * Set for raster .pmtiles and for XYZ image tiles (see rasterTileType).
+   */
   pmtilesType?: PMTilesType;
+  /** Set to XYZ when metadataUrl is a `{z}/{x}/{y}` url template of image tiles */
+  rasterTileType?: RasterTileType;
 };
 
 /**
