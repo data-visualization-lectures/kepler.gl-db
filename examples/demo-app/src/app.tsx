@@ -29,6 +29,7 @@ import { replaceMapControl } from './factories/map-control';
 import { replacePanelHeader } from './factories/panel-header';
 
 import { CLOUD_PROVIDERS_CONFIGURATION, DEFAULT_FEATURE_FLAGS } from './constants/default-settings';
+import { DATAVIZ_MAP_STYLES } from './constants/map-styles';
 import { detectBrowserLocale, getAppMessage, messages, setAppLocale } from './constants/localization';
 // Import logo
 import logoPng from './assets/logo.png';
@@ -1274,6 +1275,7 @@ const App = props => {
                 {({ height, width }) => (
                   <KeplerGl
                     mapboxApiAccessToken={CLOUD_PROVIDERS_CONFIGURATION.MAPBOX_TOKEN}
+                    mapStyles={DATAVIZ_MAP_STYLES}
                     id="map"
                     getState={keplerGlGetState}
                     width={width}
@@ -1328,6 +1330,7 @@ const App = props => {
                         {({ height, width }) => (
                           <KeplerGl
                             mapboxApiAccessToken={CLOUD_PROVIDERS_CONFIGURATION.MAPBOX_TOKEN}
+                            mapStyles={DATAVIZ_MAP_STYLES}
                             id="map"
                             getState={keplerGlGetState}
                             width={width}
