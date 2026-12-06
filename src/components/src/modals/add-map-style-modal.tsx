@@ -68,6 +68,8 @@ const StyledPreviewImage = styled.div`
   width: ${MapW}px;
   height: ${MapH}px;
   position: relative;
+  /* the map's children container extends below the preview and would cover the confirm button */
+  overflow: hidden;
 
   .preview-image-placeholder {
     position: absolute;

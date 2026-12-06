@@ -11,8 +11,10 @@ import store from './store';
 import App from './app';
 import {buildAppRoutes} from './utils/routes';
 import {registerPMTilesProtocol} from './utils/pmtiles-protocol';
+import {registerRasterStyleLabProtocols} from './utils/raster-style-lab-protocols';
 
 registerPMTilesProtocol();
+registerRasterStyleLabProtocols();
 
 const history = syncHistoryWithStore(browserHistory, store);
 
