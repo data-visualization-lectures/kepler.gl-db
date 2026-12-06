@@ -34,15 +34,6 @@ const GSI_ATTRIBUTION = {
 export const DEFAULT_TILESET_PRESETS: TilesetPresets = {
   vectorTile: [
     {
-      id: 'gsi-optimal-bvmap',
-      name: '地理院 最適化ベクトルタイル',
-      url: 'https://cyberjapandata.gsi.go.jp/xyz/optimal_bvmap-v1/{z}/{x}/{y}.pbf',
-      minZoom: 4,
-      maxZoom: 16,
-      attribution: '国土地理院',
-      attributionUrl: 'https://github.com/gsi-cyberjapan/optimal_bvmap'
-    },
-    {
       id: 'moj-amx',
       name: '法務省 登記所備付地図',
       url: 'https://habs.rad.naro.go.jp/spatial_data/amx/a.pmtiles',
@@ -56,14 +47,6 @@ export const DEFAULT_TILESET_PRESETS: TilesetPresets = {
       metadataUrl: 'https://indigo-lab.github.io/plateau-lod2-mvt/metadata.json',
       attribution: '国土交通省 Project PLATEAU（indigo-lab）',
       attributionUrl: 'https://github.com/indigo-lab/plateau-lod2-mvt'
-    },
-    {
-      id: 'osm-japan',
-      name: 'OpenStreetMap Japan',
-      url: 'https://tile.openstreetmap.jp/data/planet/{z}/{x}/{y}.pbf',
-      metadataUrl: 'https://tile.openstreetmap.jp/data/planet.json',
-      attribution: '© OpenStreetMap contributors',
-      attributionUrl: 'https://tile.openstreetmap.jp/'
     }
   ],
   rasterTile: [

@@ -14927,7 +14927,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pmtiles@npm:^3.0.4":
+"pmtiles@npm:^3.0.4, pmtiles@npm:^3.2.1":
   version: 3.2.1
   resolution: "pmtiles@npm:3.2.1"
   dependencies:
@@ -16098,6 +16098,7 @@ __metadata:
     global: "npm:^4.3.0"
     keymirror: "npm:^0.1.1"
     markdown-to-jsx: "npm:^7.7.6"
+    pmtiles: "npm:^3.2.1"
     prop-types: "npm:^15.6.0"
     react: "npm:^18.2.0"
     react-dom: "npm:^18.2.0"

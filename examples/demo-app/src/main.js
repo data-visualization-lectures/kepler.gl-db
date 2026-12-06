@@ -10,6 +10,9 @@ import {syncHistoryWithStore} from 'react-router-redux';
 import store from './store';
 import App from './app';
 import {buildAppRoutes} from './utils/routes';
+import {registerPMTilesProtocol} from './utils/pmtiles-protocol';
+
+registerPMTilesProtocol();
 
 const history = syncHistoryWithStore(browserHistory, store);
 
