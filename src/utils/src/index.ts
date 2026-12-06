@@ -98,10 +98,12 @@ export {isValidMapInfo} from './map-info-utils';
 export {
   editBottomMapStyle,
   editTopMapStyle,
+  getBaseMapAttributions,
   getDefaultLayerGroupVisibility,
   getStyleDownloadUrl,
   getStyleImageIcon,
   mergeLayerGroupVisibility,
+  parseSourceAttribution,
   scaleMapStyleByResolution
 } from './map-style-utils/mapbox-gl-style-editor';
 export {validateToken} from './mapbox-utils';

@@ -9,7 +9,7 @@ import {
   NO_MAP_ID,
   EMPTY_MAPBOX_STYLE
 } from '@kepler.gl/constants';
-import {BaseMapStyle, LayerGroup, MapState} from '@kepler.gl/types';
+import {BaseMapStyle, DatasetAttribution, LayerGroup, MapState} from '@kepler.gl/types';
 
 export function getDefaultLayerGroupVisibility({layerGroups = []}: {layerGroups: LayerGroup[]}) {
   return layerGroups.reduce(
@@ -215,4 +215,57 @@ export function mergeLayerGroupVisibility(defaultLayerGroup, currentLayerGroup) 
     }),
     defaultLayerGroup
   );
+}
+
+const HTML_ENTITIES = {'&copy;': '©', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"'};
+
+function htmlToText(html: string): string {
+  return html
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(copy|amp|lt|gt|quot);/g, entity => HTML_ENTITIES[entity])
+    .trim();
+}
+
+/**
+ * Parse an attribution of a map style source, which is either plain text or html with links.
+ */
+export function parseSourceAttribution(attribution: string): DatasetAttribution[] {
+  const links = attribution.match(/<a\b[^>]*>[^]*?<\/a>/g);
+  if (!links) {
+    const title = htmlToText(attribution);
+    return title ? [{title, url: null}] : [];
+  }
+  return links
+    .map(link => ({
+      title: htmlToText(link),
+      url: link.match(/href="([^"]*)"/)?.[1] || null
+    }))
+    .filter(({title}) => title);
+}
+
+/**
+ * Data providers to credit for a base map style:
+ * the attributions set on the style, otherwise the attributions of its sources.
+ */
+export function getBaseMapAttributions(
+  mapStyle?: Partial<BaseMapStyle> | null
+): DatasetAttribution[] {
+  if (!mapStyle) {
+    return [];
+  }
+  if (Array.isArray(mapStyle.attributions)) {
+    return mapStyle.attributions;
+  }
+  const sources = (mapStyle.style as {sources?: Record<string, {attribution?: unknown}>})?.sources;
+  const attributions: DatasetAttribution[] = [];
+  Object.values(sources || {}).forEach(source => {
+    if (typeof source?.attribution === 'string') {
+      parseSourceAttribution(source.attribution).forEach(attribution => {
+        if (!attributions.some(({title}) => title === attribution.title)) {
+          attributions.push(attribution);
+        }
+      });
+    }
+  });
+  return attributions;
 }

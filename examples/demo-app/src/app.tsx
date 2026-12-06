@@ -153,6 +153,20 @@ function shouldForwardProp(propName, target) {
 const keplerGlGetState = state => state.demo.keplerGl;
 
 const GlobalStyle = styled.div`
+  /* Fill #root, which starts below the shared headers, so the bottom of the map isn't cut off. */
+  height: 100%;
+
+  > div {
+    height: 100%;
+  }
+
+  /* Keep the map credits readable on light basemaps. */
+  .maplibre-attribution-container,
+  .mapbox-attribution-container {
+    padding: 0 6px;
+    border-radius: 2px;
+    background-color: rgba(36, 39, 48, 0.8);
+  }
   font-family: ff-clan-web-pro, 'Helvetica Neue', Helvetica, sans-serif;
   font-weight: 400;
   font-size: 0.875em;
@@ -1319,7 +1333,7 @@ const App = props => {
             startScreenCapture={props.demo.aiAssistant.screenshotToAsk.startScreenCapture}
             setScreenCaptured={_setScreenCaptured}
             setStartScreenCapture={_setStartScreenCapture}
-            className="h-screen"
+            className="h-full"
           >
             <div style={CONTAINER_STYLE}>
               <PanelGroup direction="horizontal">
