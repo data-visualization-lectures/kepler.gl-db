@@ -152,6 +152,11 @@ export const SIDEBAR_PANELS = [
     onClick: null
   },
   {
+    id: 'map',
+    label: 'sidebar.panels.basemap',
+    onClick: null
+  },
+  {
     id: 'filter',
     label: 'sidebar.panels.filter',
     onClick: null
@@ -159,11 +164,6 @@ export const SIDEBAR_PANELS = [
   {
     id: 'interaction',
     label: 'sidebar.panels.interaction',
-    onClick: null
-  },
-  {
-    id: 'map',
-    label: 'sidebar.panels.basemap',
     onClick: null
   }
 ];
