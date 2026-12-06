@@ -69,7 +69,8 @@ import {
   observeDimensions,
   unobserveDimensions,
   hasPortableWidth,
-  getApplicationConfig
+  getApplicationConfig,
+  getBaseMapAttributions
 } from '@kepler.gl/utils';
 
 import {theme as basicTheme, themeLT, themeBS, breakPointValues} from '@kepler.gl/styles';
@@ -358,11 +359,21 @@ export const datasetAttributionSelector = createSelector(
  * Deduplicated dataset and layer text attributions and logos.
  * Returns text attributions and logos to display.
  */
+/**
+ * Returns attributions of the selected base map style.
+ */
+export const baseMapAttributionSelector = createSelector(
+  [state => state.mapStyle?.mapStyles?.[state.mapStyle?.styleType]],
+  mapStyle => getBaseMapAttributions(mapStyle)
+);
+
 export const attributionSelector = createSelector(
-  [datasetAttributionSelector],
-  datasetAttributions => {
+  [datasetAttributionSelector, baseMapAttributionSelector],
+  (datasetAttributions, baseMapAttributions) => {
     // TODO collect attributions from layers, and merge with dataset attributions here
-    const uniqueTextAttributions = datasetAttributions;
+    const uniqueTextAttributions = [...datasetAttributions, ...baseMapAttributions].filter(
+      (attribution, index, all) => all.findIndex(a => a.title === attribution.title) === index
+    );
     const logos: AttributionWithStyle[] = [];
 
     return {sources: uniqueTextAttributions, logos};

@@ -2,6 +2,7 @@
 // Copyright contributors to the kepler.gl project
 
 import {Field, Millisecond} from './types';
+import {DatasetAttribution} from './datasets';
 import type {MapViewState} from '@deck.gl/core/typed';
 
 export type MapState = {
@@ -368,6 +369,11 @@ export type BaseMapStyle = {
   custom?: CustomStyleType;
   colorMode?: BaseMapColorModes;
   complimentaryStyleId?: string;
+  /**
+   * Data providers to credit on the map while this style is selected.
+   * When omitted, the attributions of the style sources are used.
+   */
+  attributions?: DatasetAttribution[];
 };
 
 export declare type ExportImage = {

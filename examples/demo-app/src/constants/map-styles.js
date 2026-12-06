@@ -40,7 +40,12 @@ export const DATAVIZ_MAP_STYLES = [
     url: 'https://tile.openstreetmap.jp/styles/osm-bright-ja/style.json',
     icon: `${ICON_PREFIX}osm-bright-ja.png`,
     layerGroups: DEFAULT_LAYER_GROUPS,
-    colorMode: BASE_MAP_COLOR_MODES.LIGHT
+    colorMode: BASE_MAP_COLOR_MODES.LIGHT,
+    // the attribution of this style is in its TileJSON, which kepler.gl doesn't read
+    attributions: [
+      {title: '© OpenMapTiles', url: 'https://www.openmaptiles.org/'},
+      {title: '© OpenStreetMap contributors', url: 'https://www.openstreetmap.org/copyright'}
+    ]
   },
   {
     id: 'gsi-optimal-bvmap-std',
