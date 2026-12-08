@@ -34,7 +34,7 @@
 
 ## ラスター・データ・エディタのスタイル
 
-[ラスター・データ・エディタ](https://n1n9-jp.github.io/raster-style-lab/)（`n1n9-jp/raster-style-lab`）の「kepler.gl 用」で書き出した `data:` URL を、「マップスタイル追加」のスタイル URL に貼り付けると背景地図として使える。
+[ラスター・データ・エディタ](https://n1n9-jp.github.io/raster-style-editor/)（`n1n9-jp/raster-style-editor`）の「kepler.gl 用」で書き出した `data:` URL を、「マップスタイル追加」のスタイル URL に貼り付けると背景地図として使える。
 
 そのスタイルは次の変換でタイルを読む。変換処理は `examples/demo-app/src/utils/raster-style-lab-protocols.js` にあり、`main.js` で MapLibre に登録している。エディタ側の `kepler/raster-style-lab-protocols.js` と同じ内容に保つ。
 
