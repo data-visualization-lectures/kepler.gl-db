@@ -32,10 +32,14 @@
 
 このフォークでは「画像を出力」に SVG 形式を追加している。geojson / point / arc / line レイヤーはベクター、Heatmap と背景地図は画像として、それぞれ別グループに入れる（`src/utils/src/export-svg.ts`、`src/components/src/svg-export-container.tsx`）。ZIP 出力を選ぶと、SVG と背景地図・Heatmap の PNG ファイルを 1 つの ZIP にまとめる。
 
-## ラスター可視化ラボのスタイル
+## ラスター・データ・エディタのスタイル
 
-[ラスター可視化ラボ](https://n1n9-jp.github.io/raster-style-lab/)（`n1n9-jp/raster-style-lab`）の「kepler.gl 用」で書き出した `data:` URL を、「マップスタイル追加」のスタイル URL に貼り付けると背景地図として使える。
+[ラスター・データ・エディタ](https://n1n9-jp.github.io/raster-style-lab/)（`n1n9-jp/raster-style-lab`）の「kepler.gl 用」で書き出した `data:` URL を、「マップスタイル追加」のスタイル URL に貼り付けると背景地図として使える。
 
-そのスタイルは地理院の標高タイルを `gsidem://`（陰影用の raster-dem）と `gsirelief://`（段彩を塗った画像タイル）で読む。変換処理は `examples/demo-app/src/utils/raster-style-lab-protocols.js` にあり、`main.js` で MapLibre に登録している。ラボ側の `kepler/raster-style-lab-protocols.js` と同じ内容に保つ。
+そのスタイルは次の変換でタイルを読む。変換処理は `examples/demo-app/src/utils/raster-style-lab-protocols.js` にあり、`main.js` で MapLibre に登録している。エディタ側の `kepler/raster-style-lab-protocols.js` と同じ内容に保つ。
+
+- `gsidem://`：地理院の標高タイルを、陰影用の raster-dem として読む
+- `gsirelief://`：地理院の標高タイルを、段彩を塗った画像タイルにする
+- `labcog://`：Web メルカトル（EPSG:3857）の Cloud Optimized GeoTIFF から、タイルの範囲だけを geotiff.js で読み、色を付けた画像タイルにする（単バンドと衛星画像）
 
 MapLibre 3.6.2 は `color-relief` レイヤーと `hillshade-method` を持たないので、段彩は画像タイルとして渡し、陰影は standard になる。
