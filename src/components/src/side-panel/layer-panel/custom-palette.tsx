@@ -236,7 +236,7 @@ const InputText = styled.div.withConfig({ shouldForwardProp }) <{ width: string;
 `;
 
 // Label for the open-ended first/last class. Narrower padding than a number input so that
-// a four character translation fits in the same 50px box.
+// a four character translation fits in the same box as the numbers.
 const UnboundedLabel = styled(InputText)`
   padding-left: 0;
   padding-right: 4px;
@@ -378,11 +378,20 @@ const Dash = styled.div`
   margin-right: 4px;
 `;
 
+// Width of the boundary inputs and labels of a class. Wide enough for a five character number
+// such as 29.27 or 12345, and the row (swatch, two boxes, add and delete) still fits the popup.
+const RANGE_INPUT_WIDTH = '58px';
+
 const StyledRangeInput = styled.div`
   display: flex;
   justify-content: flex-end;
   align-items: center;
   margin-left: 12px;
+
+  .custom-palette-hex__input {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
 `;
 
 const StyledColorHexInput = styled.div`
@@ -417,14 +426,18 @@ export const EditableColorRange: React.FC<EditableColorRangeProps> = ({
   return (
     <StyledRangeInput>
       {noMinBound ? (
-        <UnboundedLabel className="custom-palette-hex__input__text" width="50px" textAlign="end">
+        <UnboundedLabel
+          className="custom-palette-hex__input__text"
+          width={RANGE_INPUT_WIDTH}
+          textAlign="end"
+        >
           <FormattedMessage id="colorBreaks.noMinBound" defaultMessage="Less" />
         </UnboundedLabel>
       ) : (
         <ColorPaletteInput
           value={String(leftInput ?? '')}
           id={`color-palette-input-${index}-left`}
-          width="50px"
+          width={RANGE_INPUT_WIDTH}
           textAlign="end"
           editable={editable}
           onChange={onChangeLeft}
@@ -432,14 +445,18 @@ export const EditableColorRange: React.FC<EditableColorRangeProps> = ({
       )}
       <Dash />
       {noMaxBound ? (
-        <UnboundedLabel className="custom-palette-hex__input__text" width="50px" textAlign="end">
+        <UnboundedLabel
+          className="custom-palette-hex__input__text"
+          width={RANGE_INPUT_WIDTH}
+          textAlign="end"
+        >
           <FormattedMessage id="colorBreaks.noMaxBound" defaultMessage="More" />
         </UnboundedLabel>
       ) : (
         <ColorPaletteInput
           value={String(rightInput ?? '')}
           id={`color-palette-input-${index}-right`}
-          width="50px"
+          width={RANGE_INPUT_WIDTH}
           textAlign="end"
           onChange={onChangeRight}
           editable={editable}
