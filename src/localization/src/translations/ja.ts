@@ -634,6 +634,8 @@ ${'```'}
     colorBlindSafe: '色覚バリアフリーのみ',
     reversed: '反転',
     disableStepReason: 'カスタム区分では、階級分類方法の「編集」で区分を増減してください',
+    disableCustomPaletteStepReason:
+      '自作パレットの色数は、配色の「パレットを自作…」で増減してください',
     preset: 'プリセットの色',
     picker: 'カラーピッカー'
   },

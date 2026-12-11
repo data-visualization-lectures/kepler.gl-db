@@ -136,7 +136,14 @@ export const ColorClassCountSelector: React.FC<ColorClassCountSelectorProps> = (
   labelId
 }) => {
   const colorRange = layer.config.visConfig[property];
-  const disabled = Boolean(colorRange && hasColorMap(colorRange));
+  const hasBreaks = Boolean(colorRange && hasColorMap(colorRange));
+  // a custom palette without color map keeps its own colors only while its number of colors is
+  // unchanged, any other number would replace it with a preset palette
+  const isCustomPalette = Boolean(colorRange && !hasBreaks && colorRange.category === 'Custom');
+  const disabled = hasBreaks || isCustomPalette;
+  const disableReasonId = isCustomPalette
+    ? 'color.disableCustomPaletteStepReason'
+    : 'color.disableStepReason';
 
   const channel = getColorChannelByRange(layer, property);
   const scaleType = channel ? layer.config[channel.scale] : null;
@@ -182,7 +189,7 @@ export const ColorClassCountSelector: React.FC<ColorClassCountSelectorProps> = (
         {disabled ? (
           <Tooltip id={tooltipId} place="top" effect="solid">
             <div style={{maxWidth: '214px'}}>
-              <FormattedMessage id="color.disableStepReason" />
+              <FormattedMessage id={disableReasonId} />
             </div>
           </Tooltip>
         ) : null}

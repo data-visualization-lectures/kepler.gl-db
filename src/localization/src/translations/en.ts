@@ -633,6 +633,7 @@ ${'```'}
     colorBlindSafe: 'Colorblind safe only',
     reversed: 'Reversed',
     disableStepReason: `With custom breaks, add or remove breaks by editing the classification method`,
+    disableCustomPaletteStepReason: `For a custom palette, add or remove colors with "Create custom palette…" in the color palette`,
     preset: 'Preset Colors',
     picker: 'Color Picker'
   },
