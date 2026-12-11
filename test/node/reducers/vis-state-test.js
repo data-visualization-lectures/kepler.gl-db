@@ -4869,6 +4869,99 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom Palette', t => {
   t.end();
 });
 
+test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. reverse colorRange / strokeColorRange by category', t => {
+  const customColors = () => ['#111111', '#222222', '#333333', '#444444'];
+  const customRange = () => ({
+    name: 'color.customPalette',
+    type: 'custom',
+    category: 'Custom',
+    colors: customColors()
+  });
+  const presetRange = () =>
+    colorPaletteToColorRange(
+      KEPLER_COLOR_PALETTES.find(({name}) => name === 'Uber Viz Sequential'),
+      {steps: 4, reversed: false}
+    );
+  const reversedCustomRange = () => ({
+    ...customRange(),
+    colors: customColors().reverse(),
+    reversed: true
+  });
+
+  // set visConfig colorRange / strokeColorRange, open dropdown of prop, then reverse prop
+  const reverse = (visConfig, prop) => {
+    const initialState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+    const pointLayer = initialState.layers[0];
+    const configured = reducer(
+      initialState,
+      VisStateActions.layerVisConfigChange(pointLayer, visConfig)
+    );
+    const opened = reducer(
+      configured,
+      VisStateActions.layerColorUIChange(configured.layers[0], prop, {showDropdown: 0})
+    );
+    return reducer(
+      opened,
+      VisStateActions.layerColorUIChange(opened.layers[0], prop, {
+        colorRangeConfig: {reversed: true}
+      })
+    ).layers[0].config.visConfig;
+  };
+
+  // 1. only strokeColorRange is custom palette
+  const strokeCustom = reverse(
+    {colorRange: presetRange(), strokeColorRange: customRange()},
+    'strokeColorRange'
+  );
+  t.deepEqual(
+    strokeCustom.strokeColorRange,
+    reversedCustomRange(),
+    'should keep the same custom strokeColorRange with colors reversed'
+  );
+  t.deepEqual(
+    strokeCustom.colorRange,
+    presetRange(),
+    'should not change preset colorRange when reversing custom strokeColorRange'
+  );
+
+  // 2. colorRange is custom palette, strokeColorRange is preset
+  const fillCustom = reverse(
+    {colorRange: customRange(), strokeColorRange: presetRange()},
+    'strokeColorRange'
+  );
+  t.deepEqual(
+    fillCustom.strokeColorRange,
+    colorPaletteToColorRange(
+      KEPLER_COLOR_PALETTES.find(({name}) => name === 'Uber Viz Sequential'),
+      {steps: 4, reversed: true}
+    ),
+    'should reverse the same preset strokeColorRange when colorRange is custom'
+  );
+  t.deepEqual(
+    fillCustom.colorRange,
+    customRange(),
+    'should not change custom colorRange when reversing preset strokeColorRange'
+  );
+
+  // 3. colorRange is custom palette, reverse colorRange
+  const fillReversed = reverse(
+    {colorRange: customRange(), strokeColorRange: presetRange()},
+    'colorRange'
+  );
+  t.deepEqual(
+    fillReversed.colorRange,
+    reversedCustomRange(),
+    'should keep the same custom colorRange with colors reversed'
+  );
+  t.deepEqual(
+    fillReversed.strokeColorRange,
+    presetRange(),
+    'should not change preset strokeColorRange when reversing custom colorRange'
+  );
+
+  t.end();
+});
+
 test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom breaks', t => {
   const initialState = CloneDeep(StateWFilesFiltersLayerColor.visState);
   const pointLayer = initialState.layers[0];
