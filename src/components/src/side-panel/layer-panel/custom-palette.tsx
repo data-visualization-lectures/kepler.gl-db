@@ -488,7 +488,7 @@ export const CustomPaletteInput: React.FC<CustomPaletteInputProps> = ({
                   id={`input-layer-label-${index}`}
                   editable
                   textAlign="left"
-                  width="70px"
+                  width="80px"
                 />
               </StyledColorHexInput>
             ) : null}
