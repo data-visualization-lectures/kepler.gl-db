@@ -78,6 +78,8 @@ export type CustomPaletteProps = {
   showSketcher: number | boolean;
   ordinalDomain?: string[] | number[];
   actionIcons?: ActionIcons;
+  // pin the Cancel / Confirm row to the bottom of the scrolling popup this editor sits in
+  stickyActions?: boolean;
   onApply: (e: React.MouseEvent) => void;
   onCancel: () => void;
 };
@@ -182,11 +184,19 @@ export const ColorSwatch = styled.div.attrs({
   }
 `;
 
-const StyledButtonContainer = styled.div`
-  margin-top: 11px;
+const StyledButtonContainer = styled.div<{$sticky?: boolean}>`
   display: flex;
   direction: rtl;
-  padding: 0 12px;
+  padding: 11px 12px 0;
+  ${props =>
+    props.$sticky
+      ? `
+  // keep the buttons in view when the popup this sits in scrolls
+  position: sticky;
+  bottom: 0;
+  background-color: ${props.theme.dropdownListBgd};
+`
+      : ''}
 `;
 
 const StyledAddStepContainer = styled.div`
@@ -223,6 +233,14 @@ const InputText = styled.div.withConfig({ shouldForwardProp }) <{ width: string;
     background-color: transparent;
     border-color: transparent;
   }
+`;
+
+// Label for the open-ended first/last class. Narrower padding than a number input so that
+// a four character translation fits in the same box as the numbers.
+const UnboundedLabel = styled(InputText)`
+  padding-left: 0;
+  padding-right: 4px;
+  white-space: nowrap;
 `;
 
 type SortableItemProps = {
@@ -360,11 +378,20 @@ const Dash = styled.div`
   margin-right: 4px;
 `;
 
+// Width of the boundary inputs and labels of a class. Wide enough for a five character number
+// such as 29.27 or 12345, and the row (swatch, two boxes, add and delete) still fits the popup.
+const RANGE_INPUT_WIDTH = '58px';
+
 const StyledRangeInput = styled.div`
   display: flex;
   justify-content: flex-end;
   align-items: center;
   margin-left: 12px;
+
+  .custom-palette-hex__input {
+    padding-left: 6px;
+    padding-right: 6px;
+  }
 `;
 
 const StyledColorHexInput = styled.div`
@@ -398,23 +425,43 @@ export const EditableColorRange: React.FC<EditableColorRangeProps> = ({
 
   return (
     <StyledRangeInput>
-      <ColorPaletteInput
-        value={noMinBound ? 'Less' : String(leftInput ?? '')}
-        id={`color-palette-input-${index}-left`}
-        width="50px"
-        textAlign="end"
-        editable={noMinBound ? false : editable}
-        onChange={onChangeLeft}
-      />
+      {noMinBound ? (
+        <UnboundedLabel
+          className="custom-palette-hex__input__text"
+          width={RANGE_INPUT_WIDTH}
+          textAlign="end"
+        >
+          <FormattedMessage id="colorBreaks.noMinBound" defaultMessage="Less" />
+        </UnboundedLabel>
+      ) : (
+        <ColorPaletteInput
+          value={String(leftInput ?? '')}
+          id={`color-palette-input-${index}-left`}
+          width={RANGE_INPUT_WIDTH}
+          textAlign="end"
+          editable={editable}
+          onChange={onChangeLeft}
+        />
+      )}
       <Dash />
-      <ColorPaletteInput
-        value={noMaxBound ? 'More' : String(rightInput ?? '')}
-        id={`color-palette-input-${index}-right`}
-        width="50px"
-        textAlign="end"
-        onChange={onChangeRight}
-        editable={noMaxBound ? false : editable}
-      />
+      {noMaxBound ? (
+        <UnboundedLabel
+          className="custom-palette-hex__input__text"
+          width={RANGE_INPUT_WIDTH}
+          textAlign="end"
+        >
+          <FormattedMessage id="colorBreaks.noMaxBound" defaultMessage="More" />
+        </UnboundedLabel>
+      ) : (
+        <ColorPaletteInput
+          value={String(rightInput ?? '')}
+          id={`color-palette-input-${index}-right`}
+          width={RANGE_INPUT_WIDTH}
+          textAlign="end"
+          onChange={onChangeRight}
+          editable={editable}
+        />
+      )}
     </StyledRangeInput>
   );
 };
@@ -468,7 +515,7 @@ export const CustomPaletteInput: React.FC<CustomPaletteInputProps> = ({
                   id={`input-layer-label-${index}`}
                   editable
                   textAlign="left"
-                  width="70px"
+                  width="80px"
                 />
               </StyledColorHexInput>
             ) : null}
@@ -817,8 +864,8 @@ export const CategoricalCustomPaletteInput: React.FC<CategoricalCustomPaletteInp
   );
 };
 
-export const BottomAction = ({ onCancel, onConfirm }) => (
-  <StyledButtonContainer>
+export const BottomAction = ({onCancel, onConfirm, sticky = false}) => (
+  <StyledButtonContainer $sticky={sticky}>
     <Button className="confirm-apply__button" small onClick={onConfirm}>
       <FormattedMessage id="modal.button.defaultConfirm" defaultMessage="Confirm" />
     </Button>
@@ -841,6 +888,7 @@ function CustomPaletteFactory(): React.FC<CustomPaletteProps> {
     setColorPaletteUI,
     showSketcher,
     actionIcons = defaultActionIcons,
+    stickyActions = false,
     onCancel,
     onApply
   }) => {
@@ -1097,7 +1145,7 @@ function CustomPaletteFactory(): React.FC<CustomPaletteProps> {
         )}
         <DividerLine />
         {/* Cancel or Confirm Buttons */}
-        <BottomAction onCancel={onCancel} onConfirm={onConfirm} />
+        <BottomAction onCancel={onCancel} onConfirm={onConfirm} sticky={stickyActions} />
         <Portaled isOpened={showSketcher !== false} left={280} top={-300} onClose={onSwatchClose}>
           <CustomPicker color={colors[Number(showSketcher)]} onChange={onPickerUpdate} />
         </Portaled>

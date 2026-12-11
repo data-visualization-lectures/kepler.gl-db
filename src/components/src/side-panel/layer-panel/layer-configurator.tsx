@@ -289,12 +289,12 @@ export default function LayerConfiguratorFactory(
         <StyledLayerVisualConfigurator>
           {/* Color */}
           <LayerConfigGroup label={'layer.color'} collapsible>
-            <LayerColorRangeSelector {...visConfiguratorProps} />
-            <AggrScaleSelector {...layerChannelConfigProps} channel={layer.visualChannels.color} />
             <ChannelByValueSelector
               channel={layer.visualChannels.color}
               {...layerChannelConfigProps}
             />
+            <AggrScaleSelector {...layerChannelConfigProps} channel={layer.visualChannels.color} />
+            <LayerColorRangeSelector {...visConfiguratorProps} />
             <ConfigGroupCollapsibleContent>
               {layer.visConfigSettings.colorAggregation.condition(layer.config) ? (
                 <AggregationTypeSelector
@@ -957,18 +957,26 @@ export default function LayerConfiguratorFactory(
             collapsible
           >
             {layer.config.strokeColorField ? (
-              <LayerColorRangeSelector {...visConfiguratorProps} property="strokeColorRange" />
+              <>
+                <ChannelByValueSelector
+                  channel={layer.visualChannels.strokeColor}
+                  {...layerChannelConfigProps}
+                />
+                <LayerColorRangeSelector {...visConfiguratorProps} property="strokeColorRange" />
+              </>
             ) : (
-              <LayerColorSelector
-                {...visConfiguratorProps}
-                selectedColor={layer.config.visConfig.strokeColor}
-                property="strokeColor"
-              />
+              <>
+                <LayerColorSelector
+                  {...visConfiguratorProps}
+                  selectedColor={layer.config.visConfig.strokeColor}
+                  property="strokeColor"
+                />
+                <ChannelByValueSelector
+                  channel={layer.visualChannels.strokeColor}
+                  {...layerChannelConfigProps}
+                />
+              </>
             )}
-            <ChannelByValueSelector
-              channel={layer.visualChannels.strokeColor}
-              {...layerChannelConfigProps}
-            />
           </LayerConfigGroup>
 
           {/* Stroke Width */}

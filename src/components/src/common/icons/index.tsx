@@ -75,6 +75,7 @@ export {default as SquareSelect} from './square-select';
 export {default as Settings} from './settings';
 export {default as Search} from './search';
 export {default as Split} from './split';
+export {default as SwapHorizontal} from './swap-horizontal';
 export {default as Trash} from './trash';
 export {default as VertDots} from './vert-dots';
 export {default as VertThreeDots} from './vert-three-dots';

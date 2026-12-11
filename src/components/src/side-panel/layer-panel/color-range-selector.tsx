@@ -1,26 +1,23 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import React, { MouseEvent, useCallback, useMemo } from 'react';
+import React, { MouseEvent, useCallback, useId, useMemo } from 'react';
 import styled from 'styled-components';
 import { KEPLER_COLOR_PALETTES, PALETTE_TYPES, ColorPalette } from '@kepler.gl/constants';
 import { useIntl } from 'react-intl';
 import { FormattedMessage } from '@kepler.gl/localization';
 import { ColorRange, ColorUI, NestedPartial } from '@kepler.gl/types';
 import {
-  hasColorMap,
   updateColorRangeBySelectedPalette,
   paletteIsSteps,
   paletteIsType,
   paletteIsColorBlindSafe,
   capitalizeFirstLetter
 } from '@kepler.gl/utils';
-import ItemSelector from '../../common/item-selector/item-selector';
-import { PanelLabel, Tooltip } from '../../common/styled-components';
-import Switch from '../../common/switch';
+import { PanelLabel } from '../../common/styled-components';
+import Checkbox from '../../common/checkbox';
 import ColorPalettePanel from './color-palette';
 import CustomPaletteFactory from './custom-palette';
-import { range } from 'd3-array';
 
 type ColorRangeSelectorProps = {
   colorPalettes?: ColorPalette[];
@@ -30,26 +27,29 @@ type ColorRangeSelectorProps = {
   setColorPaletteUI: (newConfig: NestedPartial<ColorUI>) => void;
 };
 
-type PaletteConfigProps = {
-  label: string;
-  value: string | number | boolean;
-  config: {
-    type: string;
-    options: (string | number | boolean)[];
-  };
-  onChange: (v: any) => void;
-  disabled?: boolean;
-  prop: string;
-  reason?: string;
-};
-
-// @ts-ignore cant concat 'all' to PALETTE_TYPES values
-export const ALL_TYPES = Object.values(PALETTE_TYPES).concat(['all']);
-const MAX_STEPS = 20;
-const ALL_STEPS = range(2, MAX_STEPS + 1, 1);
+export const ALL_TYPES: string[] = [
+  'all',
+  PALETTE_TYPES.SEQ,
+  PALETTE_TYPES.DIV,
+  PALETTE_TYPES.QUA,
+  PALETTE_TYPES.CYC
+];
 
 const StyledColorConfig = styled.div`
-  padding: 12px 12px 0 12px;
+  padding: 12px 12px 4px 12px;
+
+  .color-palette__config__colorblind {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    min-height: 20px;
+    margin-left: 0;
+  }
+
+  .color-palette__config__colorblind .kg-checkbox__label {
+    margin-bottom: 0;
+    margin-left: 0;
+  }
 `;
 
 const StyledColorRangeSelector = styled.div.attrs({
@@ -61,49 +61,92 @@ const StyledColorPalette = styled.div`
   padding: 0 8px 8px 8px;
 `;
 
-const StyledPaletteConfig = styled.div`
-  margin-bottom: 8px;
+const StyledPaletteTypeTabs = styled.div.attrs({
+  className: 'color-palette__type-tabs'
+})`
   display: flex;
-  justify-content: space-between;
-  align-items: center;
+  flex-wrap: wrap;
+  background-color: ${props => props.theme.secondaryInputBgd};
+  border-radius: 2px;
+  padding: 2px 1px;
+`;
 
-  .color-palette__config__select {
-    width: 40%;
-    display: flex;
-    flex-direction: row-reverse;
+const StyledPaletteTypeTab = styled.button`
+  flex: 1 0 auto;
+  height: 24px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background-color: transparent;
+  color: ${props => props.theme.subtextColor};
+  font-family: inherit;
+  font-size: 11px;
+  white-space: nowrap;
+  cursor: pointer;
 
-    .item-selector {
-      width: 100%;
-    }
+  &:hover {
+    color: ${props => props.theme.textColorHl};
+  }
+
+  &.active {
+    background-color: ${props => props.theme.panelBackgroundHover};
+    color: ${props => props.theme.textColorHl};
   }
 `;
 
-const CONFIG_SETTINGS = {
-  type: {
-    type: 'select',
-    options: ALL_TYPES
-  },
-  steps: {
-    type: 'select',
-    options: ALL_STEPS,
-    disabled: colorRange => hasColorMap(colorRange),
-    reason: 'color.disableStepReason'
-  },
-  reversed: {
-    type: 'switch',
-    options: [true, false]
-  },
-  colorBlindSafe: {
-    type: 'switch',
-    options: [true, false]
-  },
-  custom: {
-    label: 'customPalette',
-    type: 'switch',
-    options: [true, false]
+const StyledCreateCustomPalette = styled.button`
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: 0;
+  background-color: transparent;
+  color: ${props => props.theme.subtextColor};
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    color: ${props => props.theme.textColorHl};
+    background-color: ${props => props.theme.panelBackgroundHover};
   }
+`;
+
+const getTypeLabelId = (type: string) => `color.${type}`;
+
+type PaletteTypeTabsProps = {
+  value: string;
+  onChange: (type: string) => void;
 };
-const getOptionValue = d => d;
+
+export const PaletteTypeTabs: React.FC<PaletteTypeTabsProps> = ({ value, onChange }) => {
+  const intl = useIntl();
+  return (
+    <StyledPaletteTypeTabs role="tablist" aria-label={intl.formatMessage({ id: 'color.type' })}>
+      {ALL_TYPES.map(type => {
+        const label = intl.formatMessage({
+          id: getTypeLabelId(type),
+          defaultMessage: capitalizeFirstLetter(type)
+        });
+        return (
+          <StyledPaletteTypeTab
+            key={type}
+            type="button"
+            role="tab"
+            title={label}
+            aria-selected={value === type}
+            className={value === type ? 'active' : ''}
+            onClick={() => onChange(type)}
+          >
+            {label}
+          </StyledPaletteTypeTab>
+        );
+      })}
+    </StyledPaletteTypeTabs>
+  );
+};
+
 const noop = () => {
   // do nothing
 };
@@ -121,6 +164,7 @@ function ColorRangeSelectorFactory(
   }) => {
     const { customPalette, showSketcher, colorRangeConfig } = colorPaletteUI;
     const { type, steps, colorBlindSafe, reversed } = colorRangeConfig;
+    const colorBlindSafeId = `color-palette-colorblind-safe-${useId()}`;
 
     const filteredColorPalettes = useMemo(() => {
       return (
@@ -138,6 +182,24 @@ function ColorRangeSelectorFactory(
         setColorPaletteUI({ colorRangeConfig: { [key]: value } });
       },
       [setColorPaletteUI]
+    );
+
+    const _onSelectType = useCallback(
+      (value: string) => _updateConfig({ key: 'type', value }),
+      [_updateConfig]
+    );
+
+    const _onToggleColorBlindSafe = useCallback(
+      () => _updateConfig({ key: 'colorBlindSafe', value: !colorBlindSafe }),
+      [_updateConfig, colorBlindSafe]
+    );
+
+    const _onCreateCustomPalette = useCallback(
+      e => {
+        e.stopPropagation();
+        _updateConfig({ key: 'custom', value: true });
+      },
+      [_updateConfig]
     );
 
     const _onCustomPaletteCancel = useCallback(() => {
@@ -165,29 +227,13 @@ function ColorRangeSelectorFactory(
     );
     return (
       <StyledColorRangeSelector>
-        <StyledColorConfig>
-          {(colorRangeConfig.custom ? ['custom'] : Object.keys(colorRangeConfig)).map(key =>
-            CONFIG_SETTINGS[key] ? (
-              // @ts-ignore
-              <PaletteConfig
-                key={key}
-                prop={key}
-                label={CONFIG_SETTINGS[key].label || key}
-                config={CONFIG_SETTINGS[key]}
-                value={colorRangeConfig[key]}
-                onChange={_updateConfig}
-                disabled={
-                  CONFIG_SETTINGS[key].disabled
-                    ? CONFIG_SETTINGS[key].disabled(selectedColorRange)
-                    : false
-                }
-                reason={CONFIG_SETTINGS[key].reason}
-              />
-            ) : null
-          )}
-        </StyledColorConfig>
         {colorRangeConfig.custom ? (
           <>
+            <StyledColorConfig>
+              <PanelLabel className="color-palette__config__label">
+                <FormattedMessage id="color.customPalette" />
+              </PanelLabel>
+            </StyledColorConfig>
             <StyledColorPalette>
               <ColorPalettePanel colors={customPalette.colors} />
             </StyledColorPalette>
@@ -200,18 +246,38 @@ function ColorRangeSelectorFactory(
             />
           </>
         ) : (
-          <div className="color-palette__group">
-            {filteredColorPalettes.map((colorPalette, i) => (
-              <ColorPaletteItem
-                key={`${colorPalette.name}-${i}`}
-                colorPalette={colorPalette}
-                selectedColorRange={selectedColorRange}
-                onSelect={_onSelectPalette}
-                reversed={reversed}
-                steps={steps}
+          <>
+            <StyledColorConfig className="color-palette__config" onClick={e => e.stopPropagation()}>
+              <PaletteTypeTabs value={type} onChange={_onSelectType} />
+              <Checkbox
+                id={colorBlindSafeId}
+                className="color-palette__config__colorblind"
+                type="checkbox"
+                checked={Boolean(colorBlindSafe)}
+                onChange={_onToggleColorBlindSafe}
+                label={<FormattedMessage id="color.colorBlindSafe" />}
               />
-            ))}
-          </div>
+            </StyledColorConfig>
+            <div className="color-palette__group">
+              {filteredColorPalettes.map((colorPalette, i) => (
+                <ColorPaletteItem
+                  key={`${colorPalette.name}-${i}`}
+                  colorPalette={colorPalette}
+                  selectedColorRange={selectedColorRange}
+                  onSelect={_onSelectPalette}
+                  reversed={reversed}
+                  steps={steps}
+                />
+              ))}
+              <StyledCreateCustomPalette
+                type="button"
+                className="color-palette__create-custom"
+                onClick={_onCreateCustomPalette}
+              >
+                <FormattedMessage id="color.createCustomPalette" />
+              </StyledCreateCustomPalette>
+            </div>
+          </>
         )}
       </StyledColorRangeSelector>
     );
@@ -220,73 +286,6 @@ function ColorRangeSelectorFactory(
   return ColorRangeSelector;
 }
 
-export const PaletteConfig: React.FC<PaletteConfigProps> = ({
-  prop,
-  label,
-  value,
-  config: { type, options },
-  onChange,
-  disabled,
-  reason
-}) => {
-  const intl = useIntl();
-  const updateSelect = useCallback(val => onChange({ key: prop, value: val }), [onChange, prop]);
-  const updateSwitch = useCallback(
-    () => onChange({ key: prop, value: !value }),
-    [onChange, prop, value]
-  );
-  const displayOption = useCallback(d => {
-    if (typeof d === 'string') {
-      return intl.formatMessage({ id: `color.${d}`, defaultMessage: capitalizeFirstLetter(d) });
-    }
-    return String(d);
-  }, [intl]);
-
-  return (
-    <StyledPaletteConfig className="color-palette__config" onClick={e => e.stopPropagation()}>
-      <div className="color-palette__config__label">
-        <PanelLabel>
-          <FormattedMessage id={`color.${label}`} />
-        </PanelLabel>
-      </div>
-      <div
-        className="color-palette__config__select"
-        data-tip
-        data-for={`color-range-config-${prop}`}
-      >
-        {type === 'select' && (
-          <ItemSelector
-            selectedItems={value}
-            options={options}
-            multiSelect={false}
-            searchable={false}
-            onChange={updateSelect}
-            disabled={disabled}
-            inputTheme="secondary"
-            displayOption={displayOption}
-            getOptionValue={getOptionValue}
-          />
-        )}
-        {type === 'switch' && (
-          <Switch
-            checked={Boolean(value)}
-            id={`${label}-toggle`}
-            onChange={updateSwitch}
-            disabled={disabled}
-            secondary
-          />
-        )}
-        {disabled && reason ? (
-          <Tooltip id={`color-range-config-${prop}`} place="right">
-            <div style={{ maxWidth: '214px' }}>
-              <FormattedMessage id={reason} />
-            </div>
-          </Tooltip>
-        ) : null}
-      </div>
-    </StyledPaletteConfig>
-  );
-};
 const StyledColorRange = styled.div.attrs({
   className: 'color-palette-outer'
 })`

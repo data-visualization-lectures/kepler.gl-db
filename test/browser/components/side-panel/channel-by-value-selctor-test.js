@@ -10,7 +10,7 @@ import cloneDeep from 'lodash/cloneDeep';
 import React from 'react';
 import sinon from 'sinon';
 import test from 'tape';
-import {IntlWrapper, mountWithTheme} from 'test/helpers/component-utils';
+import {IntlWrapper, mountWithTheme, clickItemSelector} from 'test/helpers/component-utils';
 
 import {
   DropdownSelect,
@@ -25,6 +25,9 @@ import {
   ListItem,
   Typeahead,
   Button,
+  ColorClassCountSelector,
+  ColorSubHeading,
+  ItemSelector,
   ColorPaletteItem,
   ColorSwatch,
   EditableColorRange
@@ -553,5 +556,118 @@ test('Components -> ChannelByValueSelector -> ColorScaleSelector -> ColumnStatsC
     );
   });
 
+  t.end();
+});
+
+function mountChannelByValue(state, setColorUI) {
+  const layer = state.visState.layers[0];
+  const dataset = state.visState.datasets[layer.config.dataId];
+  return mountWithTheme(
+    <IntlWrapper>
+      <ChannelByValueSelector
+        layer={layer}
+        channel={layer.visualChannels.color}
+        onChange={nop}
+        fields={dataset.fields}
+        dataset={dataset}
+        setColorUI={setColorUI}
+      />
+    </IntlWrapper>
+  );
+}
+
+test('Components -> ChannelByValueSelector -> classification block', t => {
+  const InitialState = cloneDeep(StateWFilesFiltersLayerColor);
+  const {layers, datasets} = InitialState.visState;
+
+  // string field: ordinal scale
+  const ordinalWrapper = mountChannelByValue(InitialState, nop);
+  t.equal(ordinalWrapper.find(ColorSubHeading).text(), 'Classification', 'should render heading');
+  t.equal(
+    ordinalWrapper.find('.color-class-count__label').hostNodes().text(),
+    'Colors',
+    'should label number of classes as Colors for ordinal scale'
+  );
+
+  // integer field: quantile scale
+  const pointLayer = layers[0];
+  const updatedState = coreReducer(
+    InitialState,
+    layerVisualChannelConfigChange(
+      pointLayer,
+      {colorField: datasets[pointLayer.config.dataId].fields[6]},
+      'color'
+    )
+  );
+  const setColorUI = sinon.spy();
+  const wrapper = mountChannelByValue(updatedState, setColorUI);
+  const {colorRange} = updatedState.visState.layers[0].config.visConfig;
+
+  t.equal(wrapper.find(ColorClassCountSelector).length, 1, 'should render number of classes');
+  t.equal(
+    wrapper.find('.color-class-count__label').hostNodes().text(),
+    'Classes',
+    'should label number of classes as Classes'
+  );
+  t.equal(
+    wrapper.find('.color-class-count .item-selector__dropdown').hostNodes().text(),
+    String(colorRange.colors.length),
+    'should read number of classes from colorRange'
+  );
+
+  clickItemSelector(wrapper.find('.color-class-count').hostNodes());
+  wrapper.update();
+  wrapper.find('.color-class-count .list__item').hostNodes().at(0).simulate('click');
+  const lastCall = setColorUI.args[setColorUI.args.length - 1];
+  t.deepEqual(
+    lastCall,
+    ['colorRange', {showDropdown: false, colorRangeConfig: {steps: 2}}],
+    'should set steps after syncing colorRangeConfig with the color range'
+  );
+  t.end();
+});
+
+test('Components -> ChannelByValueSelector -> classification block -> custom breaks', t => {
+  const InitialState = cloneDeep(StateWFilesFiltersLayerColor);
+  const {layers, datasets} = InitialState.visState;
+  const pointLayer = layers[0];
+  const updatedState = coreReducer(
+    InitialState,
+    layerVisualChannelConfigChange(
+      pointLayer,
+      {colorField: datasets[pointLayer.config.dataId].fields[6]},
+      'color'
+    )
+  );
+  const pointLayer1 = updatedState.visState.layers[0];
+  const customPalette = {
+    name: 'color.customPalette.custom.uid',
+    type: 'custom',
+    category: 'Custom',
+    colors: ['#00939C', '#6BB5B9', '#AAD7D9', '#E6FAFA'],
+    colorMap: [
+      [3032, '#00939C'],
+      [6063, '#6BB5B9'],
+      [9093, '#AAD7D9'],
+      [null, '#E6FAFA']
+    ]
+  };
+  const customState = coreReducer(
+    updatedState,
+    layerVisualChannelConfigChange(pointLayer1, {colorScale: 'custom'}, 'color', {
+      colorRange: customPalette
+    })
+  );
+  const wrapper = mountChannelByValue(customState, nop);
+  t.equal(
+    wrapper.find(ColorClassCountSelector).find(ItemSelector).at(0).props().disabled,
+    true,
+    'should disable number of classes for custom breaks'
+  );
+  t.equal(
+    wrapper.find(ColorClassCountSelector).find(ItemSelector).at(0).props().selectedItems,
+    4,
+    'should display number of colors of custom palette'
+  );
   t.end();
 });

@@ -38,7 +38,8 @@ import {
   getAnimatableVisibleLayers,
   getDefaultFilter,
   histogramFromDomain,
-  TileTimeInterval
+  TileTimeInterval,
+  updateCustomColorRangeByColorUI
 } from '@kepler.gl/utils';
 import {
   ALL_FIELD_TYPES,
@@ -54,6 +55,7 @@ import {
   LAYER_TYPES,
   SYNC_TIMELINE_MODES,
   KEPLER_COLOR_PALETTES,
+  DEFAULT_COLOR_RANGE,
   colorPaletteToColorRange
 } from '@kepler.gl/constants';
 
@@ -4869,6 +4871,99 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom Palette', t => {
   t.end();
 });
 
+test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. reverse colorRange / strokeColorRange by category', t => {
+  const customColors = () => ['#111111', '#222222', '#333333', '#444444'];
+  const customRange = () => ({
+    name: 'color.customPalette',
+    type: 'custom',
+    category: 'Custom',
+    colors: customColors()
+  });
+  const presetRange = () =>
+    colorPaletteToColorRange(
+      KEPLER_COLOR_PALETTES.find(({name}) => name === 'Uber Viz Sequential'),
+      {steps: 4, reversed: false}
+    );
+  const reversedCustomRange = () => ({
+    ...customRange(),
+    colors: customColors().reverse(),
+    reversed: true
+  });
+
+  // set visConfig colorRange / strokeColorRange, open dropdown of prop, then reverse prop
+  const reverse = (visConfig, prop) => {
+    const initialState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+    const pointLayer = initialState.layers[0];
+    const configured = reducer(
+      initialState,
+      VisStateActions.layerVisConfigChange(pointLayer, visConfig)
+    );
+    const opened = reducer(
+      configured,
+      VisStateActions.layerColorUIChange(configured.layers[0], prop, {showDropdown: 0})
+    );
+    return reducer(
+      opened,
+      VisStateActions.layerColorUIChange(opened.layers[0], prop, {
+        colorRangeConfig: {reversed: true}
+      })
+    ).layers[0].config.visConfig;
+  };
+
+  // 1. only strokeColorRange is custom palette
+  const strokeCustom = reverse(
+    {colorRange: presetRange(), strokeColorRange: customRange()},
+    'strokeColorRange'
+  );
+  t.deepEqual(
+    strokeCustom.strokeColorRange,
+    reversedCustomRange(),
+    'should keep the same custom strokeColorRange with colors reversed'
+  );
+  t.deepEqual(
+    strokeCustom.colorRange,
+    presetRange(),
+    'should not change preset colorRange when reversing custom strokeColorRange'
+  );
+
+  // 2. colorRange is custom palette, strokeColorRange is preset
+  const fillCustom = reverse(
+    {colorRange: customRange(), strokeColorRange: presetRange()},
+    'strokeColorRange'
+  );
+  t.deepEqual(
+    fillCustom.strokeColorRange,
+    colorPaletteToColorRange(
+      KEPLER_COLOR_PALETTES.find(({name}) => name === 'Uber Viz Sequential'),
+      {steps: 4, reversed: true}
+    ),
+    'should reverse the same preset strokeColorRange when colorRange is custom'
+  );
+  t.deepEqual(
+    fillCustom.colorRange,
+    customRange(),
+    'should not change custom colorRange when reversing preset strokeColorRange'
+  );
+
+  // 3. colorRange is custom palette, reverse colorRange
+  const fillReversed = reverse(
+    {colorRange: customRange(), strokeColorRange: presetRange()},
+    'colorRange'
+  );
+  t.deepEqual(
+    fillReversed.colorRange,
+    reversedCustomRange(),
+    'should keep the same custom colorRange with colors reversed'
+  );
+  t.deepEqual(
+    fillReversed.strokeColorRange,
+    presetRange(),
+    'should not change preset strokeColorRange when reversing custom colorRange'
+  );
+
+  t.end();
+});
+
 test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom breaks', t => {
   const initialState = CloneDeep(StateWFilesFiltersLayerColor.visState);
   const pointLayer = initialState.layers[0];
@@ -7267,6 +7362,102 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom palette - delete color i
     reverseState.layers[0].config.visConfig.colorRange,
     expectedReversedVisConfigColorRange,
     'should set visConfig.ColorRange when one deletes a color item from Custom Palette and reverse it'
+  );
+
+  t.end();
+});
+
+test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom palette - reverse does not change color ranges sharing the same colors array', t => {
+  const initialState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const pointLayer = initialState.layers[0];
+
+  const defaultColors = [...DEFAULT_COLOR_RANGE.colors];
+  // fill color and stroke color start from the same colors array, like the layer defaults
+  const sharedColors = DEFAULT_COLOR_RANGE.colors;
+
+  // simulate Confirm button of the stroke color custom palette, which keeps the shared colors array
+  const state = reducer(
+    initialState,
+    VisStateActions.layerVisConfigChange(pointLayer, {
+      colorRange: {...DEFAULT_COLOR_RANGE, colors: sharedColors},
+      strokeColorRange: {
+        name: 'color.customPalette',
+        type: 'custom',
+        category: 'Custom',
+        colors: sharedColors
+      }
+    })
+  );
+
+  t.equal(
+    state.layers[0].config.visConfig.colorRange.colors,
+    sharedColors,
+    'fill colorRange should share the colors array with the stroke custom palette'
+  );
+
+  const reverseState = reducer(
+    state,
+    VisStateActions.layerColorUIChange(state.layers[0], 'strokeColorRange', {
+      colorRangeConfig: {reversed: true}
+    })
+  );
+
+  const {visConfig} = reverseState.layers[0].config;
+
+  t.deepEqual(
+    visConfig.strokeColorRange,
+    {
+      name: 'color.customPalette',
+      type: 'custom',
+      category: 'Custom',
+      colors: [...defaultColors].reverse(),
+      reversed: true
+    },
+    'should reverse the colors of the stroke custom palette'
+  );
+  t.deepEqual(
+    visConfig.colorRange.colors,
+    defaultColors,
+    'should not change the fill colorRange sharing the same colors array'
+  );
+  t.deepEqual(
+    DEFAULT_COLOR_RANGE.colors,
+    defaultColors,
+    'should not change DEFAULT_COLOR_RANGE.colors'
+  );
+
+  t.end();
+});
+
+test('#updateCustomColorRangeByColorUI -> reverse returns a new custom colorRange without mutating the old colors', t => {
+  const defaultColors = [...DEFAULT_COLOR_RANGE.colors];
+  const oldColorRange = {
+    name: 'color.customPalette',
+    type: 'custom',
+    category: 'Custom',
+    // same array as the one shared by the default fill and stroke color ranges
+    colors: DEFAULT_COLOR_RANGE.colors
+  };
+
+  const newColorRange = updateCustomColorRangeByColorUI(oldColorRange, {reversed: true});
+
+  t.deepEqual(
+    newColorRange,
+    {
+      name: 'color.customPalette',
+      type: 'custom',
+      category: 'Custom',
+      colors: [...defaultColors].reverse(),
+      reversed: true
+    },
+    'should return a custom colorRange with reversed colors'
+  );
+  t.notEqual(newColorRange.colors, oldColorRange.colors, 'should return a new colors array');
+  t.deepEqual(oldColorRange.colors, defaultColors, 'should not mutate the old colorRange colors');
+  t.deepEqual(
+    DEFAULT_COLOR_RANGE.colors,
+    defaultColors,
+    'should not change DEFAULT_COLOR_RANGE.colors'
   );
 
   t.end();
