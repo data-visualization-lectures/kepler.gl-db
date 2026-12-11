@@ -183,10 +183,13 @@ export const ColorSwatch = styled.div.attrs({
 `;
 
 const StyledButtonContainer = styled.div`
-  margin-top: 11px;
   display: flex;
   direction: rtl;
-  padding: 0 12px;
+  padding: 11px 12px 0;
+  // keep the buttons in view when the popup this sits in scrolls
+  position: sticky;
+  bottom: 0;
+  background-color: ${props => props.theme.dropdownListBgd};
 `;
 
 const StyledAddStepContainer = styled.div`

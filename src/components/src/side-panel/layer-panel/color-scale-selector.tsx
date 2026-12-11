@@ -75,6 +75,7 @@ const sameWidth = {
     state.elements.popper.style.width = `${state.elements.reference.offsetWidth}px`;
   }
 };
+const POPUP_VIEWPORT_PADDING = 8;
 const POPPER_OPTIONS = {
   // Fixed, and mounted outside the scrolling panel, so opening it cannot
   // grow the panel's scroll size or introduce a scrollbar gutter.
@@ -82,6 +83,12 @@ const POPPER_OPTIONS = {
   modifiers: [
     // zero offsets since they are already added in VerticalToolbar
     {name: 'offset', options: {offset: [0, 0]}},
+    {name: 'flip', options: {padding: POPUP_VIEWPORT_PADDING}},
+    // When it fits neither below nor above the select, slide it over the select instead of off the screen
+    {
+      name: 'preventOverflow',
+      options: {altAxis: true, tether: false, padding: POPUP_VIEWPORT_PADDING}
+    },
     sameWidth
   ]
 };
@@ -92,8 +99,12 @@ const DropdownBottom = styled.div<{light?: boolean}>`
       props.light ? props.theme.dropdownListBorderTopLT : props.theme.dropdownListBorderTop};
 `;
 
+// Never taller than the window: the content scrolls and the Cancel/Confirm
+// buttons of the custom breaks editor stay pinned to the bottom edge.
 const StyledScaleSelectDropdown = styled.div`
   box-shadow: ${props => props.theme.dropdownListShadow};
+  max-height: calc(100vh - ${POPUP_VIEWPORT_PADDING * 2}px);
+  overflow-y: auto;
   .list-selector {
     box-shadow: none;
     border-top: 0;
@@ -108,11 +119,6 @@ const DropdownWrapper = styled.div`
   border: 0;
   z-index: ${props => props.theme.dropdownWrapperZ};
   margin-top: ${props => props.theme.dropdownWapperMargin}px;
-
-  .typeahead {
-    // adds padding to bottom of dropdown
-    margin-bottom: 40px;
-  }
 `;
 
 const StyledColorScaleSelector = styled.div`
