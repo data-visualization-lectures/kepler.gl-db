@@ -643,7 +643,8 @@ ${'```'}
   },
   colorBreaks: {
     noMinBound: 'Less',
-    noMaxBound: 'More'
+    noMaxBound: 'More',
+    edit: 'Edit'
   },
   scale: {
     colorScale: 'Classification method',

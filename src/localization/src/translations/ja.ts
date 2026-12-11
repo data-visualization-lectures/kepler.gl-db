@@ -674,7 +674,8 @@ ${'```'}
   },
   colorBreaks: {
     noMinBound: '下限なし',
-    noMaxBound: '上限なし'
+    noMaxBound: '上限なし',
+    edit: '編集'
   },
   scale: {
     colorScale: '階級分類方法',

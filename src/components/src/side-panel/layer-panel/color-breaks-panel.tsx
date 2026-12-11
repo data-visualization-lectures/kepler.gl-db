@@ -3,6 +3,7 @@
 
 import {toArray} from '@kepler.gl/common-utils';
 import {SCALE_TYPES} from '@kepler.gl/constants';
+import {FormattedMessage} from '@kepler.gl/localization';
 import {KeplerTable} from '@kepler.gl/table';
 import {Bin, ColorMap, ColorUI, Field} from '@kepler.gl/types';
 import {
@@ -44,7 +45,7 @@ type EditButtonProps = {onClickEdit: () => void};
 export const EditButton: React.FC<EditButtonProps> = ({onClickEdit}) => (
   <Button className="editp__button" link onClick={onClickEdit}>
     <Edit height="16px" />
-    Edit
+    <FormattedMessage id="colorBreaks.edit" />
   </Button>
 );
 
