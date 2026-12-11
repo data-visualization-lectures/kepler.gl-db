@@ -63,6 +63,12 @@ const StyledReverseButton = styled.button`
   &.active {
     color: ${props => props.theme.activeColor};
   }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.4;
+    color: ${props => props.theme.subtextColor};
+  }
 `;
 
 type ReverseColorRangeButtonProps = {
@@ -74,13 +80,19 @@ type ReverseColorRangeButtonProps = {
 const ReverseColorRangeButton = ({layer, property, setColorUI}: ReverseColorRangeButtonProps) => {
   const intl = useIntl();
   const reversed = Boolean(layer.config.visConfig[property]?.reversed);
+  // the palette or the custom breaks are being edited, reversing would be overwritten by the edit
+  const {custom, customBreaks} = layer.config.colorUI?.[property]?.colorRangeConfig || {};
+  const disabled = Boolean(custom || customBreaks);
   const tooltipId = `color-range-reverse-${layer.id}-${property}`;
   const onClick = useCallback(
     e => {
       e.stopPropagation();
+      if (disabled) {
+        return;
+      }
       updateColorRangeConfig(layer, property, setColorUI, {reversed: !reversed});
     },
-    [layer, property, setColorUI, reversed]
+    [layer, property, setColorUI, reversed, disabled]
   );
 
   return (
@@ -90,6 +102,7 @@ const ReverseColorRangeButton = ({layer, property, setColorUI}: ReverseColorRang
         className={reversed ? 'color-range-reverse active' : 'color-range-reverse'}
         aria-label={intl.formatMessage({id: 'color.reversed'})}
         aria-pressed={reversed}
+        disabled={disabled}
         data-tip
         data-for={tooltipId}
         onClick={onClick}

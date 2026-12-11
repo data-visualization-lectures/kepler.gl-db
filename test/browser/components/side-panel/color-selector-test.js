@@ -1039,3 +1039,54 @@ test('Components -> LayerColorRangeSelector.render -> number of colors', t => {
   );
   t.end();
 });
+
+test('Components -> LayerColorRangeSelector.render -> reverse button while editing', t => {
+  const layers = [
+    ['custom palette', getPointLayerWithColorRangeConfig({custom: true})],
+    ['custom breaks', getPointLayerWithColorRangeConfig({customBreaks: true})],
+    ['no edit', getPointLayerWithColorRangeConfig({})]
+  ];
+  layers.forEach(([name, layer], i) => {
+    const {wrapper, updateLayerColorUI} = mountColorRange(layer);
+    const button = wrapper.find('button.color-range-reverse').hostNodes();
+    t.equal(button.props().disabled, i < 2, `reverse button disabled state while ${name}`);
+    button.simulate('click');
+    t.equal(
+      updateLayerColorUI.callCount > 0,
+      i === 2,
+      `reverse button should ${i < 2 ? 'not ' : ''}update color ui while ${name}`
+    );
+  });
+  t.end();
+});
+
+test('Components -> LayerColorRangeSelector.render -> number of colors of custom palette', t => {
+  const customLayer = getPointLayerWithColorRangeConfig({});
+  const {colorRange} = customLayer.config.visConfig;
+  customLayer.updateLayerVisConfig({
+    colorRange: {...colorRange, name: 'color.customPalette', category: 'Custom', type: 'custom'}
+  });
+  const {wrapper, updateLayerColorUI} = mountColorRange(customLayer);
+
+  t.equal(
+    wrapper.find('.color-class-count .list__item__anchor.disabled').hostNodes().length,
+    1,
+    'should disable the number of colors of a custom palette'
+  );
+  clickItemSelector(wrapper.find('.color-class-count'));
+  wrapper.update();
+  t.equal(
+    wrapper.find('.color-class-count .list__item').hostNodes().length,
+    0,
+    'should not open the options of a custom palette'
+  );
+  t.equal(updateLayerColorUI.callCount, 0, 'should not change the color ui');
+
+  const preset = mountColorRange(getPointLayerWithColorRangeConfig({})).wrapper;
+  t.equal(
+    preset.find('.color-class-count .list__item__anchor.disabled').hostNodes().length,
+    0,
+    'should enable the number of colors of a preset palette'
+  );
+  t.end();
+});
