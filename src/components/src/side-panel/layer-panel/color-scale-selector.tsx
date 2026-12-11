@@ -102,11 +102,11 @@ const StyledScaleSelectDropdown = styled.div`
     padding: 4px 9px;
   }
 `;
+// In normal flow (not absolute) so that popper measures its size: it then fills
+// the width set by sameWidth and can place it using its real height.
 const DropdownWrapper = styled.div`
   border: 0;
-  left: 0;
   z-index: ${props => props.theme.dropdownWrapperZ};
-  position: absolute;
   margin-top: ${props => props.theme.dropdownWapperMargin}px;
 
   .typeahead {
