@@ -641,6 +641,10 @@ ${'```'}
     mean: 'Mean',
     max: 'Max'
   },
+  colorBreaks: {
+    noMinBound: 'Less',
+    noMaxBound: 'More'
+  },
   scale: {
     colorScale: 'Classification method',
     sizeScale: 'Size Scale',
