@@ -113,6 +113,19 @@ export function updateColorRangeConfig(
     setColorUI(property, {colorRangeConfig: change});
     return;
   }
+
+  // This has to stay two calls, and the second call relies on the first one having been applied
+  // to the same layer instance:
+  // - Layer.updateColorUIByColorRange copies steps/reversed from the color range into colorUI
+  //   only when newConfig.showDropdown is a number, and it does so after the merge of newConfig,
+  //   so a single call with showDropdown: 0 would overwrite `change` with the current values.
+  // - Layer.updateColorRangeByColorUI only rebuilds the palette when a key of
+  //   newConfig.colorRangeConfig differs from the stored (stale) colorUI value. A single call
+  //   that carries the synced values plus `change` skips the rebuild when `change` equals the
+  //   stale value, e.g. a saved layer with 5 colors and the default colorUI steps 6, asking for 6.
+  // - The second call passes the same `layer` object as the first one (LayerPanel hands over
+  //   this.props.layer, which is not re-rendered in between). Layer.updateLayerColorUI mutates
+  //   that instance in place, so layerColorUIChangeUpdater sees the synced colorUI.
   setColorUI(property, {showDropdown: 0});
   setColorUI(property, {showDropdown: false, colorRangeConfig: change});
 }
