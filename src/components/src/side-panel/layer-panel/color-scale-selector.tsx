@@ -79,7 +79,7 @@ const POPUP_VIEWPORT_PADDING = 8;
 const POPPER_OPTIONS = {
   // Fixed, and mounted outside the scrolling panel, so opening it cannot
   // grow the panel's scroll size or introduce a scrollbar gutter.
-  strategy: 'fixed',
+  strategy: 'fixed' as const,
   modifiers: [
     // zero offsets since they are already added in VerticalToolbar
     {name: 'offset', options: {offset: [0, 0]}},
