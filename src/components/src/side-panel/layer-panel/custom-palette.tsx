@@ -225,6 +225,14 @@ const InputText = styled.div.withConfig({ shouldForwardProp }) <{ width: string;
   }
 `;
 
+// Label for the open-ended first/last class. Narrower padding than a number input so that
+// a four character translation fits in the same 50px box.
+const UnboundedLabel = styled(InputText)`
+  padding-left: 0;
+  padding-right: 4px;
+  white-space: nowrap;
+`;
+
 type SortableItemProps = {
   id: string;
   children: (listeners: any) => React.ReactNode;
@@ -398,23 +406,35 @@ export const EditableColorRange: React.FC<EditableColorRangeProps> = ({
 
   return (
     <StyledRangeInput>
-      <ColorPaletteInput
-        value={noMinBound ? 'Less' : String(leftInput ?? '')}
-        id={`color-palette-input-${index}-left`}
-        width="50px"
-        textAlign="end"
-        editable={noMinBound ? false : editable}
-        onChange={onChangeLeft}
-      />
+      {noMinBound ? (
+        <UnboundedLabel className="custom-palette-hex__input__text" width="50px" textAlign="end">
+          <FormattedMessage id="colorBreaks.noMinBound" defaultMessage="Less" />
+        </UnboundedLabel>
+      ) : (
+        <ColorPaletteInput
+          value={String(leftInput ?? '')}
+          id={`color-palette-input-${index}-left`}
+          width="50px"
+          textAlign="end"
+          editable={editable}
+          onChange={onChangeLeft}
+        />
+      )}
       <Dash />
-      <ColorPaletteInput
-        value={noMaxBound ? 'More' : String(rightInput ?? '')}
-        id={`color-palette-input-${index}-right`}
-        width="50px"
-        textAlign="end"
-        onChange={onChangeRight}
-        editable={noMaxBound ? false : editable}
-      />
+      {noMaxBound ? (
+        <UnboundedLabel className="custom-palette-hex__input__text" width="50px" textAlign="end">
+          <FormattedMessage id="colorBreaks.noMaxBound" defaultMessage="More" />
+        </UnboundedLabel>
+      ) : (
+        <ColorPaletteInput
+          value={String(rightInput ?? '')}
+          id={`color-palette-input-${index}-right`}
+          width="50px"
+          textAlign="end"
+          onChange={onChangeRight}
+          editable={editable}
+        />
+      )}
     </StyledRangeInput>
   );
 };

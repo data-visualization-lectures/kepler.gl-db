@@ -669,6 +669,10 @@ ${'```'}
     mean: '平均値',
     max: '最大値'
   },
+  colorBreaks: {
+    noMinBound: '下限なし',
+    noMaxBound: '上限なし'
+  },
   scale: {
     colorScale: 'カラースケール',
     sizeScale: 'サイズのスケール',
