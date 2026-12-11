@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import React, {useCallback, useState, MouseEvent} from 'react';
+import React, {useCallback, useState, MouseEvent, ReactNode} from 'react';
 import {FormattedMessage} from 'react-intl';
 import styled from 'styled-components';
 import {useDismiss, useFloating, useInteractions} from '@floating-ui/react';
@@ -36,6 +36,8 @@ type ColorSelectorProps = {
   disabled?: boolean;
   useOpacity?: boolean;
   setColorUI?: (newConfig: NestedPartial<ColorUI>) => void;
+  // rendered at the right of the color inputs, e.g. an action button for a color range
+  inputSuffix?: ReactNode;
 };
 
 const OpacitySliderWrapper = styled.div`
@@ -94,6 +96,12 @@ export const InputBoxContainer = styled.div`
   .color-select__input-group:nth-child(2) {
     margin-left: 12px;
   }
+  .color-select__input-suffix {
+    flex: 0 0 auto;
+    margin-left: 8px;
+    display: flex;
+    align-items: center;
+  }
 `;
 
 ColorSelectorFactory.deps = [ColorRangeSelectorFactory, RangeSliderFactory];
@@ -108,7 +116,8 @@ function ColorSelectorFactory(
     inputTheme,
     disabled,
     useOpacity,
-    setColorUI
+    setColorUI,
+    inputSuffix
   }: ColorSelectorProps) => {
     const [showDropdown, setShowDropdown] = useState(colorUI ? colorUI.showDropdown : false);
     const showSketcher = colorUI ? colorUI.showSketcher : false;
@@ -233,6 +242,7 @@ function ColorSelectorFactory(
               </ColorSelectorInput>
             </div>
           ))}
+          {inputSuffix ? <div className="color-select__input-suffix">{inputSuffix}</div> : null}
         </InputBoxContainer>
         {editingColorSet ? (
           <StyledPanelDropdown className="color-selector__dropdown">

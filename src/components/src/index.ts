@@ -82,7 +82,7 @@ export { default as ColorPalette } from './side-panel/layer-panel/color-palette'
 export {
   ALL_TYPES,
   default as ColorRangeSelector,
-  PaletteConfig
+  PaletteTypeTabs
 } from './side-panel/layer-panel/color-range-selector';
 export {
   ColorBlock,
@@ -103,6 +103,7 @@ export { default as TextLabelPanelFactory } from './side-panel/layer-panel/text-
 export { default as AddLayerButtonFactory } from './side-panel/layer-panel/add-layer-button';
 export * from './side-panel/layer-panel/channel-by-value-selector';
 export * from './side-panel/layer-panel/color-breaks-panel';
+export * from './side-panel/layer-panel/color-classification';
 export * from './side-panel/layer-panel/color-range-selector';
 export * from './side-panel/layer-panel/color-scale-selector';
 export {

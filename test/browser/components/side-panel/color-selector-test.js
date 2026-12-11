@@ -14,6 +14,8 @@ import {
   AddColorStop,
   ArcLayerColorSelectorFactory,
   ColorBlock,
+  ColorClassCountSelector,
+  ColorSubHeading,
   ColorRangeSelectorFactory,
   ColorSelectorFactory,
   ColorSelectorInput,
@@ -25,7 +27,7 @@ import {
   getVisConfiguratorProps,
   LayerColorRangeSelectorFactory,
   LayerColorSelectorFactory,
-  PaletteConfig,
+  PaletteTypeTabs,
   Portaled,
   SingleColorPalette
 } from '@kepler.gl/components';
@@ -497,132 +499,78 @@ test('Components -> LayerColorRangeSelector.render -> ColorSelector -> ColorRang
   const crs = wrapper.find(ColorRangeSelector);
   t.equal(crs.length, 1, 'should render 1 ColorRangeSelector');
 
-  const pc = crs.find(PaletteConfig);
-  t.equal(pc.length, 5, 'should render 5 PaletteConfig');
-
   const cpg = crs.find('ColorPaletteItem');
   t.equal(cpg.length, 65, `should render ${KEPLER_COLOR_PALETTES.length} Palettes`);
 
-  const typeSelect = crs.find(PaletteConfig).at(0);
-  t.equal(typeSelect.find('.side-panel-panel__label').text(), 'Type', 'should render type');
-
-  // click on type select
+  // palette type tabs
+  const typeTabs = crs.find(PaletteTypeTabs);
+  t.equal(typeTabs.length, 1, 'should render 1 PaletteTypeTabs');
   t.equal(
-    typeSelect.find('.item-selector__dropdown').length,
-    1,
-    'should render item selector dropdown input'
+    typeTabs.find('[role="tablist"]').at(0).props()['aria-label'],
+    'Palette type',
+    'should label the tablist'
   );
 
-  clickItemSelector(typeSelect);
-
-  wrapper.update();
-
-  const listItem = wrapper.find('.list__item');
-  t.equal(listItem.length, 5, 'should render item selector typeahead');
-
+  const tabs = typeTabs.find('button[role="tab"]');
   t.deepEqual(
-    listItem.map(nd => nd.at(0).find('.list__item__anchor').at(0).text()),
-    ['Sequential', 'Qualitative', 'Diverging', 'Cyclical', 'All'],
-    'should render all types'
+    tabs.map(nd => nd.text()),
+    ['All', 'Sequential', 'Diverging', 'Qualitative', 'Cyclical'],
+    'should render all types as tabs'
+  );
+  t.deepEqual(
+    tabs.map(nd => nd.props()['aria-selected']),
+    [true, false, false, false, false],
+    'should select the type in colorRangeConfig'
   );
 
-  // click on 1 type
-  listItem.at(2).simulate('click');
+  // click on diverging tab
+  tabs.at(2).simulate('click');
   t.ok(updateLayerColorUI.calledOnce, 'updateLayerColorUI should be called');
-  const expectedArgs = [
-    'colorRange',
-    {
-      colorRangeConfig: {
-        type: 'diverging'
-      }
-    }
-  ];
-
   t.deepEqual(
     updateLayerColorUI.args[0],
-    expectedArgs,
+    ['colorRange', {colorRangeConfig: {type: 'diverging'}}],
     'should call updateLayerColorUI with correct args'
   );
 
-  const reverseSwitch = crs.find(PaletteConfig).at(2);
+  // reversed and steps are not part of the dropdown anymore
   t.equal(
-    reverseSwitch.find('.side-panel-panel__label').text(),
-    'Reversed',
-    'should render reversed switch'
+    crs.find('.color-palette__config').find('.item-selector__dropdown').length,
+    0,
+    'should not render selects'
+  );
+  t.equal(
+    crs.find('.color-palette__config').find('input[type="checkbox"]').length,
+    1,
+    'should only render the colorblind safe checkbox'
   );
 
-  const switchInput = reverseSwitch.find('input').at(0);
-  switchInput.simulate('change');
-
-  t.ok(
-    updateLayerColorUI.calledTwice,
-    'updateLayerColorUI should be called when click reserved switch'
+  const colorBlindCheckbox = crs.find('.color-palette__config__colorblind').hostNodes();
+  t.equal(
+    colorBlindCheckbox.find('.kg-checkbox__label').hostNodes().text(),
+    'Colorblind safe only',
+    'should render Colorblind safe only checkbox'
   );
-  const expectedArgs1 = [
-    'colorRange',
-    {
-      colorRangeConfig: {
-        reversed: false
-      }
-    }
-  ];
+
+  colorBlindCheckbox.find('input').at(0).simulate('change');
+
+  t.ok(updateLayerColorUI.calledTwice, 'updateLayerColorUI should be called when click checkbox');
   t.deepEqual(
     updateLayerColorUI.args[1],
-    expectedArgs1,
-    'should call updateLayerColorUI with reversed: false'
+    ['colorRange', {colorRangeConfig: {colorBlindSafe: true}}],
+    'should call updateLayerColorUI with colorBlindSafe: true'
   );
 
-  const colorBlindSwitch = crs.find(PaletteConfig).at(3);
-  t.equal(
-    colorBlindSwitch.find('.side-panel-panel__label').text(),
-    'Colorblind Safe',
-    'should render Colorblind Safe switch'
-  );
+  // create custom palette link
+  const createCustom = crs.find('.color-palette__create-custom').hostNodes();
+  t.equal(createCustom.length, 1, 'should render create custom palette link');
+  t.equal(createCustom.text(), 'Create custom palette…', 'should render link text');
 
-  colorBlindSwitch.find('input').at(0).simulate('change');
+  createCustom.simulate('click');
 
-  t.ok(
-    updateLayerColorUI.callCount === 3,
-    'updateLayerColorUI should be called when click custom switch'
-  );
-  const expectedArgs3 = [
-    'colorRange',
-    {
-      colorRangeConfig: {
-        colorBlindSafe: true
-      }
-    }
-  ];
+  t.ok(updateLayerColorUI.calledThrice, 'updateLayerColorUI should be called when click link');
   t.deepEqual(
     updateLayerColorUI.args[2],
-    expectedArgs3,
-    'should call updateLayerColorUI with colorBlindSwitch: true'
-  );
-
-  const customSwitch = crs.find(PaletteConfig).at(4);
-  t.equal(
-    customSwitch.find('.side-panel-panel__label').text(),
-    'Custom Palette',
-    'should render custom switch'
-  );
-
-  customSwitch.find('input').at(0).simulate('change');
-
-  t.ok(
-    updateLayerColorUI.callCount === 4,
-    'updateLayerColorUI should be called when click custom switch'
-  );
-  const expectedArgs4 = [
-    'colorRange',
-    {
-      colorRangeConfig: {
-        custom: true
-      }
-    }
-  ];
-  t.deepEqual(
-    updateLayerColorUI.args[3],
-    expectedArgs4,
+    ['colorRange', {colorRangeConfig: {custom: true}}],
     'should call updateLayerColorUI with custom: true'
   );
   t.end();
@@ -664,8 +612,12 @@ test('Components -> LayerColorRangeSelector.render -> ColorSelector -> ColorRang
   const crs = wrapper.find(ColorRangeSelector);
   t.equal(crs.length, 1, 'should render 1 ColorRangeSelector');
 
-  const pc = crs.find(PaletteConfig);
-  t.equal(pc.length, 1, 'should render 1 PaletteConfig');
+  t.equal(crs.find(PaletteTypeTabs).length, 0, 'should not render palette type tabs');
+  t.equal(
+    crs.find('.color-palette__config__label').hostNodes().text(),
+    'Custom Palette',
+    'should render custom palette heading'
+  );
 
   const cp = crs.find(CustomPalette);
   t.equal(cp.length, 1, 'should render 1 CustomPalette');
@@ -940,5 +892,150 @@ test('Components -> ColorSelector.opacity', t => {
   t.ok(setColor.calledTwice, 'should call setColor twice');
   t.ok(setColor.calledWith([128, 64, 32, 128]), 'setColor called with correct color and opacity');
 
+  t.end();
+});
+
+// returns a copy of the first point layer, with its colorRange color ui config replaced.
+// the layer has no color field by default, so that the classification block is not rendered for it
+function getPointLayerWithColorRangeConfig(configUpdate = {}, config = {colorField: null}) {
+  const layer = cloneDeep(StateWTrips.visState.layers.find(l => l.type === 'point'));
+  layer.updateLayerConfig(config);
+  const {colorUI} = layer.config;
+  layer.updateLayerConfig({
+    colorUI: {
+      ...colorUI,
+      colorRange: {
+        ...colorUI.colorRange,
+        showDropdown: false,
+        showSketcher: false,
+        colorRangeConfig: {
+          ...colorUI.colorRange.colorRangeConfig,
+          custom: false,
+          customBreaks: false,
+          ...configUpdate
+        }
+      }
+    }
+  });
+  return layer;
+}
+
+function mountColorRange(layer) {
+  const updateLayerConfig = sinon.spy();
+  const updateLayerVisConfig = sinon.spy();
+  const updateLayerColorUI = sinon.spy();
+  const visConfiguratorProps = getVisConfiguratorProps({
+    layer,
+    datasets: {},
+    updateLayerConfig,
+    updateLayerVisConfig,
+    updateLayerColorUI
+  });
+  const wrapper = mountWithTheme(
+    <IntlWrapper>
+      <LayerColorRangeSelector {...visConfiguratorProps} />
+    </IntlWrapper>
+  );
+  return {wrapper, updateLayerColorUI, updateLayerVisConfig};
+}
+
+test('Components -> LayerColorRangeSelector.render -> color palette block', t => {
+  // no color field: the classification block is not rendered
+  const pointLayer = getPointLayerWithColorRangeConfig();
+  const {colorRange} = pointLayer.config.visConfig;
+  const {wrapper} = mountColorRange(pointLayer);
+
+  t.equal(wrapper.find(ColorSubHeading).length, 1, 'should render 1 sub heading');
+  t.equal(wrapper.find(ColorSubHeading).text(), 'Color palette', 'should render palette heading');
+
+  const reverseButton = wrapper.find('button.color-range-reverse').hostNodes();
+  t.equal(reverseButton.length, 1, 'should render reverse button');
+  t.equal(reverseButton.props()['aria-label'], 'Reversed', 'should label reverse button');
+  t.equal(
+    reverseButton.props()['aria-pressed'],
+    Boolean(colorRange.reversed),
+    'should read reversed state from colorRange'
+  );
+
+  // without the classification block, the number of colors is rendered under the palette
+  t.equal(wrapper.find(ColorClassCountSelector).length, 1, 'should render number of colors row');
+  t.equal(
+    wrapper.find('.color-class-count__label').hostNodes().text(),
+    'Colors',
+    'should label it Colors'
+  );
+  t.equal(
+    wrapper.find('.color-class-count .item-selector__dropdown').hostNodes().text(),
+    String(colorRange.colors.length),
+    'should read number of colors from colorRange, not from colorRangeConfig'
+  );
+  t.end();
+});
+
+test('Components -> LayerColorRangeSelector.render -> with classification block', t => {
+  // color field is set: number of classes is rendered by the classification block, only once
+  const pointLayer = getPointLayerWithColorRangeConfig({}, {});
+  t.ok(pointLayer.config.colorField, 'test layer has a color field');
+  const {wrapper} = mountColorRange(pointLayer);
+
+  t.equal(wrapper.find(ColorSubHeading).text(), 'Color palette', 'should render palette heading');
+  t.equal(
+    wrapper.find('button.color-range-reverse').hostNodes().length,
+    1,
+    'should render reverse'
+  );
+  t.equal(wrapper.find(ColorClassCountSelector).length, 0, 'should not render number of colors');
+  t.end();
+});
+
+test('Components -> LayerColorRangeSelector.render -> reverse button', t => {
+  // saved color range: 8 colors, reversed. colorRangeConfig still has default steps and reversed
+  const unsyncedLayer = getPointLayerWithColorRangeConfig({steps: 6, reversed: false});
+  t.ok(unsyncedLayer.config.visConfig.colorRange.reversed, 'test color range is reversed');
+  t.equal(
+    unsyncedLayer.config.visConfig.colorRange.colors.length,
+    8,
+    'test color range has 8 colors'
+  );
+
+  const unsynced = mountColorRange(unsyncedLayer);
+  unsynced.wrapper.find('button.color-range-reverse').hostNodes().simulate('click');
+  t.deepEqual(
+    unsynced.updateLayerColorUI.args,
+    [
+      ['colorRange', {showDropdown: 0}],
+      ['colorRange', {showDropdown: false, colorRangeConfig: {reversed: false}}]
+    ],
+    'should sync colorRangeConfig before toggling reversed'
+  );
+
+  const synced = mountColorRange(getPointLayerWithColorRangeConfig({steps: 8, reversed: true}));
+  synced.wrapper.find('button.color-range-reverse').hostNodes().simulate('click');
+  t.deepEqual(
+    synced.updateLayerColorUI.args,
+    [['colorRange', {colorRangeConfig: {reversed: false}}]],
+    'should only toggle reversed'
+  );
+  t.end();
+});
+
+test('Components -> LayerColorRangeSelector.render -> number of colors', t => {
+  const {wrapper, updateLayerColorUI} = mountColorRange(
+    getPointLayerWithColorRangeConfig({steps: 8, reversed: true})
+  );
+
+  clickItemSelector(wrapper.find('.color-class-count'));
+  wrapper.update();
+  const options = wrapper.find('.color-class-count .list__item').hostNodes();
+  t.equal(options.length, 19, 'should render 2 to 20');
+  t.equal(options.at(0).text(), '2', 'should start from 2');
+  t.equal(options.at(18).text(), '20', 'should end at 20');
+
+  options.at(2).simulate('click');
+  t.deepEqual(
+    updateLayerColorUI.args,
+    [['colorRange', {colorRangeConfig: {steps: 4}}]],
+    'should set colorRangeConfig.steps'
+  );
   t.end();
 });
