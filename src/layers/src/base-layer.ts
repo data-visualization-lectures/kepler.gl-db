@@ -997,7 +997,7 @@ class Layer implements KeplerLayer {
     // for custom palette, one can only 'reverse' the colors in custom palette.
     // changing 'steps', 'colorBindSafe', 'type' should fall back to predefined palette.
     const isCustomColorReversed =
-      visConfig.colorRange.category === 'Custom' &&
+      visConfig[prop]?.category === 'Custom' &&
       newConfig.colorRangeConfig &&
       Object.prototype.hasOwnProperty.call(newConfig.colorRangeConfig, 'reversed');
 
