@@ -212,6 +212,8 @@ export default {
   },
   layerConfiguration: {
     defaultDescription: 'Calculate {property} based on selected field',
+    radiusDescription:
+      'Calculate the radius based on the selected field. For numeric fields, the circle area is proportional to the value (the radius is proportional to the square root of the value).',
     howTo: 'How to',
     showColorChart: 'Show Color Chart',
     hideColorChart: 'Hide Color Chart'
@@ -658,6 +660,7 @@ ${'```'}
     quantize: 'Quantize',
     linear: 'Linear',
     sqrt: 'Sqrt',
+    sqrtRadius: 'Square root (area proportional to value)',
     log: 'Log',
     point: 'Point',
     threshold: 'Threshold',

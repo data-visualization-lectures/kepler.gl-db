@@ -671,3 +671,93 @@ test('Components -> ChannelByValueSelector -> classification block -> custom bre
   );
   t.end();
 });
+
+const RADIUS_SQRT_LABEL = 'Square root (area proportional to value)';
+
+function mountRadiusChannel(state, radiusField, locale = 'en', channelOverride) {
+  const {layers, datasets} = state.visState;
+  const pointLayer = layers[0];
+  const dataset = datasets[pointLayer.config.dataId];
+  const {field, scale} = pointLayer.visualChannels.size;
+  const layerWithRadius = pointLayer.updateLayerConfig({
+    [field]: radiusField,
+    [scale]: radiusField && radiusField.type === 'string' ? 'point' : 'sqrt'
+  });
+  return mountWithTheme(
+    <IntlWrapper locale={locale}>
+      <ChannelByValueSelector
+        layer={layerWithRadius}
+        channel={{...layerWithRadius.visualChannels.size, ...channelOverride}}
+        onChange={nop}
+        fields={dataset.fields}
+        dataset={dataset}
+        setColorUI={nop}
+      />
+    </IntlWrapper>
+  );
+}
+
+test('Components -> ChannelByValueSelector -> radius channel -> sqrt scale label', t => {
+  const state = cloneDeep(StateWFilesFiltersLayerColor);
+  const {datasets, layers} = state.visState;
+  const fields = datasets[layers[0].config.dataId].fields;
+  const numericField = fields.find(f => f.type === 'integer');
+  const stringField = fields.find(f => f.type === 'string');
+
+  const enWrapper = mountRadiusChannel(state, numericField, 'en');
+  t.equal(
+    enWrapper.find(DimensionScaleSelector).find(ItemSelector).at(0).text(),
+    RADIUS_SQRT_LABEL,
+    'should explain that area is proportional to value for radius sqrt scale (en)'
+  );
+  const jaWrapper = mountRadiusChannel(state, numericField, 'ja');
+  t.equal(
+    jaWrapper.find(DimensionScaleSelector).find(ItemSelector).at(0).text(),
+    '平方根（面積が値に比例）',
+    'should explain that area is proportional to value for radius sqrt scale (ja)'
+  );
+
+  const stringWrapper = mountRadiusChannel(state, stringField, 'en');
+  t.equal(
+    stringWrapper.find(DimensionScaleSelector).find(ItemSelector).at(0).text(),
+    'Point',
+    'should keep the point scale label for string field'
+  );
+
+  // non radius channel keeps the plain sqrt label
+  const sizeWrapper = mountRadiusChannel(state, numericField, 'en', {
+    channelScaleType: 'size'
+  });
+  t.equal(
+    sizeWrapper.find(DimensionScaleSelector).find(ItemSelector).at(0).text(),
+    'Sqrt',
+    'should keep the plain sqrt label for non radius channels'
+  );
+  t.end();
+});
+
+test('Components -> ChannelByValueSelector -> radius channel -> description', t => {
+  const state = cloneDeep(StateWFilesFiltersLayerColor);
+  const {datasets, layers} = state.visState;
+  const fields = datasets[layers[0].config.dataId].fields;
+  const numericField = fields.find(f => f.type === 'integer');
+
+  const radiusWrapper = mountRadiusChannel(state, numericField, 'en');
+  t.equal(
+    radiusWrapper.find('InfoHelper').at(0).props().description,
+    'layerConfiguration.radiusDescription',
+    'should use the radius description for the radius channel'
+  );
+  t.ok(
+    radiusWrapper.find('.info-helper__content').hostNodes().at(0).text().includes('area'),
+    'should render the radius description text'
+  );
+
+  const colorWrapper = mountChannelByValue(state, nop);
+  t.equal(
+    colorWrapper.find('InfoHelper').at(0).props().description,
+    'layerConfiguration.defaultDescription',
+    'should keep the default description for other channels'
+  );
+  t.end();
+});

@@ -212,6 +212,8 @@ export default {
   },
   layerConfiguration: {
     defaultDescription: '選択されたフィールドに基づいて{property}を計算します',
+    radiusDescription:
+      '選択されたフィールドに基づいて半径を計算します。数値の列では、円の面積が値に比例します（半径は値の平方根に比例）。',
     howTo: '使い方',
     showColorChart: 'カラーチャートを表示',
     hideColorChart: 'カラーチャートを非表示'
@@ -690,6 +692,7 @@ ${'```'}
     quantize: '等間隔（Quantize）',
     linear: '線形',
     sqrt: '平方根',
+    sqrtRadius: '平方根（面積が値に比例）',
     log: '対数',
     point: '点',
     threshold: 'しきい値',

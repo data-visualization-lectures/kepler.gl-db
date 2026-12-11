@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright contributors to the kepler.gl project
 
-import { CHANNEL_SCALES, SCALE_TYPE_NAMES } from '@kepler.gl/constants';
+import { CHANNEL_SCALES, SCALE_TYPE_NAMES, SCALE_TYPES } from '@kepler.gl/constants';
 import { FormattedMessage } from '@kepler.gl/localization';
 import { ColorUI, LayerVisConfig, NestedPartial } from '@kepler.gl/types';
 import { camelize } from '@kepler.gl/utils';
@@ -51,10 +51,16 @@ function DimensionScaleSelectorFactory(
     const { channelScaleType, domain, field, key, range, scale } = channel;
     const scaleType = scale ? layer.config[scale] : null;
     const layerScaleOptions = layer.getScaleOptions(key);
-    const scaleOptions = layerScaleOptions.map(op => ({
-      label: intl ? intl.formatMessage({ id: `scale.${op}`, defaultMessage: SCALE_TYPE_NAMES[op] || op }) : SCALE_TYPE_NAMES[op] || op,
-      value: op
-    }));
+    const scaleOptions = layerScaleOptions.map(op => {
+      // radius scale is sqrt, which makes the circle area (not the radius) proportional to the value
+      const isRadiusSqrt = channelScaleType === CHANNEL_SCALES.radius && op === SCALE_TYPES.sqrt;
+      const messageId = isRadiusSqrt ? 'scale.sqrtRadius' : `scale.${op}`;
+      const defaultMessage = SCALE_TYPE_NAMES[op] || op;
+      return {
+        label: intl ? intl.formatMessage({ id: messageId, defaultMessage }) : defaultMessage,
+        value: op
+      };
+    });
     const disabled = scaleOptions.length < 2;
     const isColorScale =
       channelScaleType === CHANNEL_SCALES.color ||
