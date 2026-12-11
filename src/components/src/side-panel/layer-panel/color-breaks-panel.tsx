@@ -234,6 +234,7 @@ function ColorBreaksPanelFactory(
               customPalette={customPalette}
               setColorPaletteUI={setColorUI}
               showSketcher={showSketcher}
+              stickyActions
               onApply={onApply}
               onCancel={onCilckCancel}
             />

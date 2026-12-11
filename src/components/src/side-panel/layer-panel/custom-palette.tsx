@@ -78,6 +78,8 @@ export type CustomPaletteProps = {
   showSketcher: number | boolean;
   ordinalDomain?: string[] | number[];
   actionIcons?: ActionIcons;
+  // pin the Cancel / Confirm row to the bottom of the scrolling popup this editor sits in
+  stickyActions?: boolean;
   onApply: (e: React.MouseEvent) => void;
   onCancel: () => void;
 };
@@ -182,14 +184,19 @@ export const ColorSwatch = styled.div.attrs({
   }
 `;
 
-const StyledButtonContainer = styled.div`
+const StyledButtonContainer = styled.div<{$sticky?: boolean}>`
   display: flex;
   direction: rtl;
   padding: 11px 12px 0;
+  ${props =>
+    props.$sticky
+      ? `
   // keep the buttons in view when the popup this sits in scrolls
   position: sticky;
   bottom: 0;
-  background-color: ${props => props.theme.dropdownListBgd};
+  background-color: ${props.theme.dropdownListBgd};
+`
+      : ''}
 `;
 
 const StyledAddStepContainer = styled.div`
@@ -840,8 +847,8 @@ export const CategoricalCustomPaletteInput: React.FC<CategoricalCustomPaletteInp
   );
 };
 
-export const BottomAction = ({ onCancel, onConfirm }) => (
-  <StyledButtonContainer>
+export const BottomAction = ({onCancel, onConfirm, sticky = false}) => (
+  <StyledButtonContainer $sticky={sticky}>
     <Button className="confirm-apply__button" small onClick={onConfirm}>
       <FormattedMessage id="modal.button.defaultConfirm" defaultMessage="Confirm" />
     </Button>
@@ -864,6 +871,7 @@ function CustomPaletteFactory(): React.FC<CustomPaletteProps> {
     setColorPaletteUI,
     showSketcher,
     actionIcons = defaultActionIcons,
+    stickyActions = false,
     onCancel,
     onApply
   }) => {
@@ -1120,7 +1128,7 @@ function CustomPaletteFactory(): React.FC<CustomPaletteProps> {
         )}
         <DividerLine />
         {/* Cancel or Confirm Buttons */}
-        <BottomAction onCancel={onCancel} onConfirm={onConfirm} />
+        <BottomAction onCancel={onCancel} onConfirm={onConfirm} sticky={stickyActions} />
         <Portaled isOpened={showSketcher !== false} left={280} top={-300} onClose={onSwatchClose}>
           <CustomPicker color={colors[Number(showSketcher)]} onChange={onPickerUpdate} />
         </Portaled>
