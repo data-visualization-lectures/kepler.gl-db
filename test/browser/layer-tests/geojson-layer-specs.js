@@ -2,7 +2,13 @@
 // Copyright contributors to the kepler.gl project
 
 import test from 'tape';
-import {defaultElevation, defaultLineWidth, defaultRadius, KeplerGlLayers} from '@kepler.gl/layers';
+import {
+  defaultElevation,
+  defaultLineWidth,
+  defaultRadius,
+  KeplerGlLayers,
+  removeLabelFileExtension
+} from '@kepler.gl/layers';
 import {copyTableAndUpdate} from '@kepler.gl/table';
 
 const {GeojsonLayer} = KeplerGlLayers;
@@ -652,5 +658,19 @@ test('#GeojsonLayer -> renderLayer', t => {
   ];
 
   testRenderLayerCases(t, GeojsonLayer, TEST_CASES);
+  t.end();
+});
+
+test('#GeojsonLayer -> removeLabelFileExtension', t => {
+  const cases = [
+    ['countries.geojson', 'countries'],
+    ['japan.topojson (prefectures)', 'japan (prefectures)'],
+    ['japan.json (cities)', 'japan (cities)'],
+    ['my.data.geojson', 'my.data'],
+    ['no-extension', 'no-extension']
+  ];
+  cases.forEach(([input, expected]) =>
+    t.equal(removeLabelFileExtension(input), expected, `should convert ${input}`)
+  );
   t.end();
 });

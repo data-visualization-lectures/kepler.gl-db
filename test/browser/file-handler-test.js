@@ -4,7 +4,7 @@
 /* eslint-disable max-statements */
 import test from 'tape';
 import {generateHashIdFromString} from '@kepler.gl/utils';
-import {processFileData, readFileInBatches, csvWithNull} from '@kepler.gl/processors';
+import {processFileData, readFileInBatches, csvWithNull, isTopoJson} from '@kepler.gl/processors';
 import {dataWithNulls, testFields, parsedDataWithNulls} from 'test/fixtures/test-csv-data';
 import geojsonString, {
   featureString,
@@ -762,5 +762,196 @@ test('#file-handler -> UTF-8 Japanese CSV still loads as UTF-8', async t => {
 
   t.equal(rows[0][nameIndex], '東京駅', 'UTF-8 CSV should still load 東京駅');
   t.equal(rows[1][nameIndex], '大阪駅', 'UTF-8 CSV should still load 大阪駅');
+  t.end();
+});
+
+// Two squares sharing one edge (arc 0), stored as two TopoJSON objects
+const TOPOJSON_MULTI_OBJECTS = JSON.stringify({
+  type: 'Topology',
+  objects: {
+    prefectures: {
+      type: 'GeometryCollection',
+      geometries: [{type: 'Polygon', arcs: [[0, 1]], properties: {name: 'West', population: 100}}]
+    },
+    cities: {
+      type: 'GeometryCollection',
+      geometries: [
+        {type: 'Polygon', arcs: [[-1, 2]], properties: {city: 'East'}},
+        {type: 'Point', coordinates: [139.7, 35.6], properties: {city: 'Tokyo'}}
+      ]
+    },
+    empty: {type: 'GeometryCollection', geometries: []}
+  },
+  arcs: [
+    [
+      [139.0, 35.0],
+      [139.0, 36.0]
+    ],
+    [
+      [139.0, 36.0],
+      [138.0, 36.0],
+      [138.0, 35.0],
+      [139.0, 35.0]
+    ],
+    [
+      [139.0, 35.0],
+      [140.0, 35.0],
+      [140.0, 36.0],
+      [139.0, 36.0]
+    ]
+  ]
+});
+
+const TOPOJSON_SINGLE_OBJECT = JSON.stringify({
+  type: 'Topology',
+  objects: {
+    regions: {
+      type: 'GeometryCollection',
+      geometries: [{type: 'Polygon', arcs: [[0, 1]], properties: {name: 'West'}}]
+    }
+  },
+  arcs: JSON.parse(TOPOJSON_MULTI_OBJECTS).arcs.slice(0, 2)
+});
+
+test('#file-handler -> isTopoJson', t => {
+  t.equal(isTopoJson(JSON.parse(TOPOJSON_SINGLE_OBJECT)), true, 'should detect a Topology');
+  t.equal(
+    isTopoJson({type: 'FeatureCollection', features: []}),
+    false,
+    'should not detect GeoJSON as TopoJSON'
+  );
+  t.equal(isTopoJson({type: 'Topology', objects: {}}), false, 'should require arcs');
+  t.equal(isTopoJson(TOPOJSON_SINGLE_OBJECT), false, 'should not detect a json string');
+  t.end();
+});
+
+test('#file-handler -> readFileInBatches.TopoJSON single object -> processFileData', async t => {
+  const file = new File([TOPOJSON_SINGLE_OBJECT], 'regions.topojson', {type: ''});
+  const content = await collectLastBatch(file);
+  t.equal(content.data.type, 'Topology', 'should read the whole Topology object');
+
+  const processed = await processFileData({content, fileCache: []});
+  t.equal(processed.length, 1, 'should create 1 dataset');
+  t.deepEqual(
+    processed[0].info,
+    {
+      id: generateHashIdFromString('regions.topojson'),
+      label: 'regions.topojson',
+      format: 'geojson'
+    },
+    'info should use the file name'
+  );
+
+  const {fields, rows} = processed[0].data;
+  const geojsonIndex = fields.findIndex(f => f.name === '_geojson');
+  const nameIndex = fields.findIndex(f => f.name === 'name');
+  t.equal(rows.length, 1, 'should have 1 row');
+  t.equal(rows[0][nameIndex], 'West', 'should keep properties as columns');
+  t.deepEqual(
+    rows[0][geojsonIndex].geometry,
+    {
+      type: 'Polygon',
+      coordinates: [
+        [
+          [139.0, 35.0],
+          [139.0, 36.0],
+          [138.0, 36.0],
+          [138.0, 35.0],
+          [139.0, 35.0]
+        ]
+      ]
+    },
+    'should convert arcs to GeoJSON coordinates'
+  );
+  t.end();
+});
+
+test('#file-handler -> readFileInBatches.TopoJSON multiple objects -> processFileData', async t => {
+  const file = new File([TOPOJSON_MULTI_OBJECTS], 'japan.json', {type: ''});
+  const content = await collectLastBatch(file);
+  const processed = await processFileData({content, fileCache: []});
+
+  t.equal(processed.length, 2, 'should create 1 dataset per non-empty object');
+  t.deepEqual(
+    processed.map(p => p.info),
+    [
+      {
+        id: generateHashIdFromString('japan.json-prefectures'),
+        label: 'japan.json (prefectures)',
+        format: 'geojson'
+      },
+      {
+        id: generateHashIdFromString('japan.json-cities'),
+        label: 'japan.json (cities)',
+        format: 'geojson'
+      }
+    ],
+    'should label each dataset with the object name'
+  );
+  t.notEqual(processed[0].info.id, processed[1].info.id, 'dataset ids should be unique');
+
+  const [prefectures, cities] = processed.map(p => p.data);
+  t.equal(prefectures.rows.length, 1, 'prefectures should have 1 row');
+  t.equal(cities.rows.length, 2, 'cities should have 2 rows');
+  t.ok(
+    prefectures.fields.some(f => f.name === 'population'),
+    'prefectures should have its own columns'
+  );
+  t.notOk(
+    cities.fields.some(f => f.name === 'population'),
+    'cities should not have prefecture columns'
+  );
+
+  const cityGeojson = cities.fields.findIndex(f => f.name === '_geojson');
+  t.deepEqual(
+    cities.rows[0][cityGeojson].geometry.coordinates[0][0],
+    [139.0, 36.0],
+    'reversed arc should be decoded in reverse order'
+  );
+  t.deepEqual(
+    cities.rows[1][cityGeojson].geometry,
+    {type: 'Point', coordinates: [139.7, 35.6]},
+    'should keep point geometries'
+  );
+
+  const fileCache = [{data: {}, info: {id: 'a', label: 'a.csv', format: 'row'}}];
+  const appended = await processFileData({content, fileCache});
+  t.equal(appended.length, 3, 'should append to the existing file cache');
+  t.end();
+});
+
+test('#file-handler -> processFileData TopoJSON without features', async t => {
+  const content = {
+    fileName: 'empty.topojson',
+    data: {
+      type: 'Topology',
+      objects: {empty: {type: 'GeometryCollection', geometries: []}},
+      arcs: []
+    }
+  };
+  try {
+    await processFileData({content, fileCache: []});
+    t.fail('should throw');
+  } catch (e) {
+    t.ok(e.message.includes('TopoJSON contains no features'), 'should throw a clear error');
+  }
+  t.end();
+});
+
+test('#file-handler -> processFileData invalid TopoJSON arcs', async t => {
+  const content = {
+    fileName: 'broken.topojson',
+    data: {
+      type: 'Topology',
+      objects: {broken: {type: 'GeometryCollection', geometries: [{type: 'Polygon', arcs: [[5]]}]}},
+      arcs: []
+    }
+  };
+  try {
+    await processFileData({content, fileCache: []});
+    t.fail('should throw');
+  } catch (e) {
+    t.ok(e.message.startsWith('Can not process uploaded file'), 'should wrap conversion errors');
+  }
   t.end();
 });

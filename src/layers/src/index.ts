@@ -19,7 +19,8 @@ export {
   defaultElevation,
   defaultLineWidth,
   defaultRadius,
-  COLUMN_MODE_TABLE
+  COLUMN_MODE_TABLE,
+  removeLabelFileExtension
 } from './geojson-layer/geojson-layer';
 import {default as ClusterLayer} from './cluster-layer/cluster-layer';
 import {default as IconLayer} from './icon-layer/icon-layer';

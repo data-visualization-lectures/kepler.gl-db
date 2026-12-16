@@ -234,6 +234,16 @@ const SUPPORTED_COLUMN_MODES = [
 ];
 const DEFAULT_COLUMN_MODE = COLUMN_MODE_GEOJSON;
 
+/**
+ * Remove the file extension from a dataset label to use it as a layer label.
+ * Labels of datasets created from TopoJSON objects, e.g. `japan.topojson (prefectures)`,
+ * keep the object name: `japan (prefectures)`.
+ */
+export function removeLabelFileExtension(label: string): string {
+  const objectLabel = label.match(/^(.*)\.[^/.\s()]+( \([^()]*\))$/);
+  return objectLabel ? `${objectLabel[1]}${objectLabel[2]}` : label.replace(/\.[^/.]+$/, '');
+}
+
 export default class GeoJsonLayer extends Layer {
   declare config: GeoJsonLayerConfig;
   declare visConfigSettings: GeoJsonVisConfigSettings;
@@ -398,7 +408,7 @@ export default class GeoJsonLayer extends Layer {
 
     return {
       props: foundColumns.map(columns => ({
-        label: (typeof label === 'string' && label.replace(/\.[^/.]+$/, '')) || this.type,
+        label: (typeof label === 'string' && removeLabelFileExtension(label)) || this.type,
         columns,
         isVisible: true
       }))
