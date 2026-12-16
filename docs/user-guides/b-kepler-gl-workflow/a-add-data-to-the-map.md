@@ -11,7 +11,7 @@
 
 |   |   |
 |---|---|
-| **Local files**  | <span style="font-weight:normal">Upload CSV / GeoJSON files. Because data is only stored in your browser, there is a **250mb** limit on how much data Chrome allows you to upload into a browser. For datasets larger than **250mb** you should directly load them from a remote URL. See below.<span>  |
+| **Local files**  | <span style="font-weight:normal">Upload CSV / GeoJSON / TopoJSON files. Because data is only stored in your browser, there is a **250mb** limit on how much data Chrome allows you to upload into a browser. For datasets larger than **250mb** you should directly load them from a remote URL. See below.<span>  |
 | **From URL**  | Directly load data or map json by pasting a remote URL. You can link it to CSV | JSON | Kepler.gl config json. Make sure the url contains the file extension. CORS policy must be defined on your custom url domain. |
 | **Sample data**  | Load one of kepler.gl’s sample datasets. The sample map data and config are directly loaded from  [kepler.gl-data github][kepler.gl-data-github] repo  |
 
@@ -24,6 +24,7 @@ Geometry coordinates should be presented with a geographic coordinate reference 
 ## Supported File Formats
  - [CSV](#csv)
  - [GeoJSON](#geojson)
+ - [TopoJSON](#topojson)
  - [GeoArrow](#geoarrow)
  - [kepler.gl Json](#keplergl-json)
 
@@ -190,6 +191,14 @@ kepler.gl will read styles from GeoJSON files. If you are a GeoJSON expert, you 
   }]
 }
 ```
+
+### TopoJSON
+
+kepler.gl accepts [TopoJSON](https://github.com/topojson/topojson-specification) files (`.topojson`, or `.json` containing a `"type": "Topology"` object). Each TopoJSON object is converted to GeoJSON and loaded as a GeoJSON dataset.
+
+- A file with a single object creates one dataset, labeled with the file name.
+- A file with multiple objects creates one dataset per object, labeled as `<file name> (<object name>)`. For example, `japan.topojson` containing `prefectures` and `cities` creates `japan.topojson (prefectures)` and `japan.topojson (cities)`.
+- Objects that contain no features are skipped.
 
 ### GeoArrow
 

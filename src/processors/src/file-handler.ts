@@ -19,6 +19,8 @@ import {DATASET_FORMATS} from '@kepler.gl/constants';
 import {AddDataToMapPayload, Feature, LoadedMap, ProcessorResult} from '@kepler.gl/types';
 import {KeplerTable} from '@kepler.gl/table';
 import {FeatureCollection} from '@turf/helpers';
+import {feature as topojsonFeature} from 'topojson-client';
+import type {Topology} from 'topojson-specification';
 
 import {
   processArrowBatches,
@@ -99,6 +101,94 @@ export function isFeature(json: unknown): json is Feature {
 
 export function isFeatureCollection(json: unknown): json is FeatureCollection {
   return isPlainObject(json) && json.type === 'FeatureCollection' && Boolean(json.features);
+}
+
+/**
+ * check if json is a TopoJSON Topology object
+ * https://github.com/topojson/topojson-specification#21-topology-objects
+ * @param json - object to check
+ * @returns {boolean} - true if json is a TopoJSON Topology
+ */
+export function isTopoJson(json: unknown): json is Topology {
+  return (
+    isPlainObject(json) &&
+    json.type === 'Topology' &&
+    isPlainObject(json.objects) &&
+    Array.isArray(json.arcs)
+  );
+}
+
+export function isTopoJsonFileName(fileName: string): boolean {
+  return fileName.toLowerCase().endsWith('.topojson');
+}
+
+/**
+ * Convert each object of a TopoJSON Topology into a GeoJSON FeatureCollection.
+ * Objects that contain no features are skipped.
+ * @param topology - TopoJSON Topology
+ * @returns list of object names and their FeatureCollections
+ */
+export function topoJsonToFeatureCollections(
+  topology: Topology
+): {name: string; featureCollection: FeatureCollection}[] {
+  return Object.keys(topology.objects).reduce<
+    {name: string; featureCollection: FeatureCollection}[]
+  >((accu, name) => {
+    const converted = topojsonFeature(topology, topology.objects[name]) as any;
+    const featureCollection: FeatureCollection =
+      converted.type === 'FeatureCollection'
+        ? converted
+        : {type: 'FeatureCollection', features: [converted]};
+    const features = featureCollection.features.filter(f => f && f.geometry);
+    if (features.length) {
+      accu.push({name, featureCollection: {...featureCollection, features}});
+    }
+    return accu;
+  }, []);
+}
+
+/**
+ * Process a TopoJSON Topology into one GeoJSON dataset per TopoJSON object
+ */
+async function processTopoJsonFileData({
+  topology,
+  fileName,
+  fileCache
+}: {
+  topology: Topology;
+  fileName: string;
+  fileCache: FileCacheItem[];
+}): Promise<FileCacheItem[]> {
+  let collections: {name: string; featureCollection: FeatureCollection}[];
+  try {
+    collections = topoJsonToFeatureCollections(topology);
+  } catch (error) {
+    throw new Error(`Can not process uploaded file, ${getError(error as Error)}`);
+  }
+  if (!collections.length) {
+    throw new Error('Can not process uploaded file, TopoJSON contains no features');
+  }
+
+  const isSingleObject = collections.length === 1;
+  const items: FileCacheItem[] = [];
+  for (const {name, featureCollection} of collections) {
+    let data;
+    try {
+      data = await processGeojson(featureCollection);
+    } catch (error) {
+      throw new Error(`Can not process uploaded file, ${getError(error as Error)}`);
+    }
+    items.push({
+      data,
+      info: {
+        id: generateHashIdFromString(isSingleObject ? fileName : `${fileName}-${name}`),
+        label: isSingleObject ? fileName : `${fileName} (${name})`,
+        format: DATASET_FORMATS.geojson
+      }
+    });
+  }
+
+  return [...fileCache, ...items];
 }
 
 export function isRowObject(json: any): boolean {
@@ -202,7 +292,10 @@ export async function readFileInBatches({
   };
 
   const decodedFile = await decodeUploadedTextFile(file);
-  const batchIterator = await parseInBatches(decodedFile, loaders, loadOptions);
+  // loaders.gl does not know the .topojson extension.
+  // Passing a single loader (not an array) forces loaders.gl to read it as JSON.
+  const fileLoaders = isTopoJsonFileName(decodedFile.name) ? JSONLoader : loaders;
+  const batchIterator = await parseInBatches(decodedFile, fileLoaders, loadOptions);
   const progressIterator = makeProgressIterator(batchIterator, {size: decodedFile.size});
 
   return readBatch(progressIterator, decodedFile.name);
@@ -216,6 +309,12 @@ export async function processFileData({
   fileCache: FileCacheItem[];
 }): Promise<FileCacheItem[]> {
   const {fileName, data} = content;
+
+  // TopoJSON is converted to GeoJSON, one dataset per TopoJSON object
+  if (isTopoJson(data)) {
+    return processTopoJsonFileData({topology: data, fileName, fileCache});
+  }
+
   let format: string | undefined;
   let processor: ((data: any) => ProcessorResult | LoadedMap | null) | undefined;
   // generate unique id with length of 4 using fileName string
