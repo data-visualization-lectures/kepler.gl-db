@@ -37,11 +37,17 @@ interface EditorProps {
   filters: Filter[];
   layers: Layer[];
   datasets: Datasets;
-  editor: {selectedFeature: Feature; mode: string; selectionContext?: FeatureSelectionContext};
+  editor: {
+    selectedFeature: Feature;
+    mode: string;
+    selectionContext?: FeatureSelectionContext;
+    features?: Feature[];
+  };
   index: number;
   className?: string;
   style: CSSProperties;
-  onSelect: (f: Feature | null) => any;
+  onSelect: (f: Feature | null, selectionContext?: FeatureSelectionContext) => any;
+  onSetFeatures?: (features: Feature[]) => any;
   onSetEditorMode: (m: any) => void;
   onDeleteFeature: (f: Feature) => any;
   onTogglePolygonFilter: (l: Layer, f: Feature) => any;
@@ -65,6 +71,7 @@ export default function EditorFactory(
     currentFilter,
     onClose,
     onDeleteFeature,
+    onChangeLabel,
     onToggleLayer,
     position
   }) => {
@@ -82,6 +89,7 @@ export default function EditorFactory(
                     currentFilter={currentFilter}
                     onClose={onClose}
                     onDeleteFeature={onDeleteFeature}
+                    onChangeLabel={onChangeLabel}
                     onToggleLayer={onToggleLayer}
                     position={position || null}
                   />
@@ -168,6 +176,21 @@ export default function EditorFactory(
       }
     };
 
+    _changeSelectedFeatureLabel = (label: string) => {
+      const {editor, onSetFeatures, onSelect} = this.props;
+      const {selectedFeature, selectionContext, features = []} = editor;
+      if (!selectedFeature || !onSetFeatures) {
+        return;
+      }
+      const updated = {
+        ...selectedFeature,
+        properties: {...selectedFeature.properties, label}
+      };
+      onSetFeatures(features.map(f => (f.id === updated.id ? updated : f)));
+      // keep the panel open, with the feature that holds the new label
+      onSelect(updated, selectionContext);
+    };
+
     _closeFeatureAction = () => {
       // reset selection context
       const {selectedFeature} = this.props.editor;
@@ -198,6 +221,7 @@ export default function EditorFactory(
           currentFilter={currentFilter}
           onClose={this._closeFeatureAction}
           onDeleteFeature={this._onDeleteSelectedFeature}
+          onChangeLabel={this._changeSelectedFeatureLabel}
           onToggleLayer={this._togglePolygonFilter}
           position={position || null}
           className={className}

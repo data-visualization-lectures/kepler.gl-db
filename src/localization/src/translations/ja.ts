@@ -287,6 +287,8 @@ export default {
     filterLayer: 'レイヤをフィルタ',
     filterLayerDisabled: 'ポリゴン以外の図形ではフィルタできません',
     copyGeometry: '図形をコピー',
+    label: 'ラベル',
+    labelPlaceholder: 'ポイントの横に表示する文字',
     noLayersToFilter: 'フィルタできるレイヤがありません'
   },
   toolbar: {
@@ -298,6 +300,7 @@ export default {
     select: '選択',
     polygon: 'ポリゴン',
     rectangle: '長方形',
+    point: 'ポイント',
     hide: '非表示',
     show: '表示',
     ...LOCALES

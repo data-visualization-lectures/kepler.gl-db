@@ -221,6 +221,7 @@ export default {
     select: 'selecciona',
     polygon: 'polígon',
     rectangle: 'rectangle',
+    point: 'Point',
     hide: 'amaga',
     show: 'mostra',
     ...LOCALES

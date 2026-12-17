@@ -53,3 +53,19 @@ export const LINE_STYLE = {
   solidArray: STROKE_SOLID_ARRAY,
   highlightMultiplier: [...COLORS.HIGHLIGHT, ALPHA_1]
 };
+
+// Annotation points drawn by the user, and their labels
+export const ANNOTATION_STYLE = {
+  pointRadius: 8,
+  pointColor: [0xe6, 0x1e, 0x50, ALPHA_1] as RGBAColor,
+  pointOutlineColor: [0xff, 0xff, 0xff, ALPHA_1] as RGBAColor,
+  pointOutlineWidth: 2,
+  pointOutlineWidthSelected: 4,
+  fontFamily: '"Noto Sans JP", "Hiragino Sans", "Yu Gothic", Meiryo, sans-serif',
+  fontWeight: 700,
+  fontSize: 16,
+  textColor: [0x1f, 0x1f, 0x1f, ALPHA_1] as RGBAColor,
+  textOffset: [16, 0] as [number, number],
+  textBackgroundColor: [0xff, 0xff, 0xff, 0xe6] as RGBAColor,
+  textBackgroundPadding: [6, 4] as [number, number]
+};
