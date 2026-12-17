@@ -15,6 +15,7 @@ import {
   capitalizeFirstLetter,
   applyCustomPaletteToColorRange,
   canApplyCustomPalette,
+  hasColorMap,
   toSavedCustomPalette
 } from '@kepler.gl/utils';
 import { PanelLabel } from '../../common/styled-components';
@@ -223,6 +224,10 @@ export const PaletteTypeTabs: React.FC<PaletteTypeTabsProps> = ({ value, onChang
   );
 };
 
+const hasSameColors = (a: ColorRange, b: ColorRange) =>
+  a.colors.length === b.colors.length &&
+  a.colors.every((color, i) => color.toLowerCase() === b.colors[i].toLowerCase());
+
 const noop = () => {
   // do nothing
 };
@@ -296,9 +301,15 @@ function ColorRangeSelectorFactory(
     );
 
     // the custom palette in use, or else the one kept from before a preset palette replaced it
-    const isCustomSelected = selectedColorRange.category === customPalette.category;
     const keptCustomPalette =
       savedCustomPalette && savedCustomPalette.colors?.length ? savedCustomPalette : null;
+    // a color range with custom breaks is a custom one whichever palette colors it,
+    // so there the kept palette counts as in use only when its colors are the ones in use
+    const isCustomSelected =
+      selectedColorRange.category === customPalette.category &&
+      (!keptCustomPalette ||
+        !hasColorMap(selectedColorRange) ||
+        hasSameColors(selectedColorRange, keptCustomPalette));
     const listedCustomPalette = isCustomSelected ? selectedColorRange : keptCustomPalette;
     // a color range with custom breaks only takes a palette with as many colors as classes
     const canApplyKept = Boolean(

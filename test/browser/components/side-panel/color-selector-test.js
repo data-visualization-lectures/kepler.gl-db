@@ -1262,6 +1262,53 @@ test('Components -> ColorRangeSelector -> custom palette next to the preset pale
     'should disable editing the kept palette'
   );
 
+  // 5b. a color range made by custom breaks: custom, yet not the palette the user made
+  const customWithBreaks = {
+    ...presetWithBreaks,
+    name: 'color.customPalette.quantile.value',
+    type: 'custom',
+    category: 'Custom'
+  };
+  r = render(customWithBreaks, {...colorPaletteUI, savedCustomPalette: keptPalette});
+  t.deepEqual(
+    rowColors(r.wrapper),
+    keptPalette.colors.map(toRgb),
+    'should list the kept palette while custom breaks use other colors'
+  );
+  t.equal(
+    r.wrapper.find('.color-palette__custom-row').hostNodes().find(ColorPalette).props().isSelected,
+    false,
+    'should not mark the kept palette as in use while custom breaks use other colors'
+  );
+  r.wrapper.find('.color-palette__custom-row .color-palette-outer').hostNodes().simulate('click');
+  const keptOnBreaks = {
+    ...keptPalette,
+    colorMap: [
+      [1, '#AA0000'],
+      [2, '#00AA00'],
+      [null, '#0000AA']
+    ]
+  };
+  t.deepEqual(
+    r.onSelectColorRange.args[0][0],
+    keptOnBreaks,
+    'should color the custom breaks with the kept palette'
+  );
+
+  r = render(keptOnBreaks, {...colorPaletteUI, savedCustomPalette: keptPalette});
+  t.equal(
+    r.wrapper.find('.color-palette__custom-row').hostNodes().find(ColorPalette).props().isSelected,
+    true,
+    'should mark the kept palette as in use once it colors the custom breaks'
+  );
+
+  r = render(customWithBreaks);
+  t.deepEqual(
+    rowColors(r.wrapper),
+    customWithBreaks.colors.map(toRgb),
+    'should list the colors of the custom breaks when no palette is kept'
+  );
+
   // 6. the editor
   const editingUI = {
     ...colorPaletteUI,
