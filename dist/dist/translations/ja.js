@@ -278,7 +278,7 @@ var _default = exports["default"] = {
       resolutionTitle: '解像度',
       resolutionDescription: '印刷には高解像度が適しています。',
       mapLegendTitle: '地図の凡例',
-      mapLegendAdd: '地図に判例を追加'
+      mapLegendAdd: '地図に凡例を追加'
     },
     exportData: {
       datasetTitle: 'データセット',
@@ -405,7 +405,7 @@ var _default = exports["default"] = {
   },
   header: {
     visibleLayers: '表示中のレイヤ',
-    layerLegend: 'レイヤ判例'
+    layerLegend: 'レイヤ凡例'
   },
   interactions: {
     tooltip: 'ツールチップ',
