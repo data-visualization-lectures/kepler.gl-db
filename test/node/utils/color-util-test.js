@@ -3,10 +3,14 @@
 
 import {
   addCustomPaletteColor,
+  applyCustomPaletteToColorRange,
+  canApplyCustomPalette,
   colorRangeBackwardCompatibility,
   createLinearGradient,
+  isCustomColorPalette,
   removeCustomPaletteColor,
   sortCustomPaletteColor,
+  toSavedCustomPalette,
   updateCustomPaletteColor
 } from '@kepler.gl/utils';
 import test from 'tape';
@@ -601,6 +605,107 @@ test('ColorUtil -> colorRangeBackwardCompatibility', t => {
       `should keep load new color palette ${tc.name}`
     );
   });
+
+  t.end();
+});
+
+test('ColorUtil -> kept custom palette', t => {
+  const custom = {
+    name: 'color.customPalette',
+    type: 'custom',
+    category: 'Custom',
+    colors: ['#111111', '#222222', '#333333']
+  };
+  const preset = {
+    name: 'Uber Viz Diverging',
+    type: 'diverging',
+    category: 'Uber',
+    colors: ['#00939C', '#8BC6C9', '#C22E00']
+  };
+  const colorMap = [
+    [1, '#00939C'],
+    [2, '#8BC6C9'],
+    [null, '#C22E00']
+  ];
+  const colorLegends = {'#00939C': 'low', '#C22E00': 'high'};
+
+  t.equal(isCustomColorPalette(custom), true, 'a custom palette is a custom palette');
+  t.equal(isCustomColorPalette(preset), false, 'a preset palette is not a custom palette');
+  t.equal(
+    isCustomColorPalette({...custom, colorMap}),
+    false,
+    'a palette with custom breaks is not a custom palette on its own'
+  );
+  t.equal(
+    isCustomColorPalette({...custom, name: 'color.customPalette.custom.value', colorMap: null}),
+    false,
+    'a palette made to preview custom breaks is not a custom palette on its own'
+  );
+  t.equal(isCustomColorPalette(null), false, 'null is not a custom palette');
+  t.equal(isCustomColorPalette(undefined), false, 'undefined is not a custom palette');
+
+  const saved = toSavedCustomPalette({...preset, colorMap, colorLegends, reversed: true});
+  t.deepEqual(
+    saved,
+    {
+      name: 'color.customPalette',
+      type: 'custom',
+      category: 'Custom',
+      colors: preset.colors,
+      reversed: true
+    },
+    'should make a custom palette without color map and legends'
+  );
+  t.notEqual(saved.colors, preset.colors, 'should copy the colors');
+
+  t.equal(canApplyCustomPalette(preset, custom), true, 'can replace a palette without breaks');
+  t.equal(
+    canApplyCustomPalette(preset, {...custom, colors: ['#111111', '#222222']}),
+    true,
+    'can replace a palette without breaks by one with another number of colors'
+  );
+  t.equal(
+    canApplyCustomPalette({...preset, colorMap}, custom),
+    true,
+    'can replace a palette with breaks by one with the same number of colors'
+  );
+  t.equal(
+    canApplyCustomPalette({...preset, colorMap}, {...custom, colors: ['#111111', '#222222']}),
+    false,
+    'can not replace a palette with breaks by one with another number of colors'
+  );
+
+  t.deepEqual(
+    applyCustomPaletteToColorRange(preset, custom),
+    {...custom, reversed: false},
+    'should apply the custom palette'
+  );
+
+  const applied = applyCustomPaletteToColorRange({...preset, colorMap, colorLegends}, custom);
+  t.deepEqual(
+    applied,
+    {
+      ...custom,
+      reversed: false,
+      colorMap: [
+        [1, '#111111'],
+        [2, '#222222'],
+        [null, '#333333']
+      ],
+      colorLegends: {'#111111': 'low', '#333333': 'high'}
+    },
+    'should keep the breaks and legends of the color range and replace their colors'
+  );
+  t.notEqual(applied.colors, custom.colors, 'should not share the colors array');
+  t.deepEqual(
+    colorMap,
+    [
+      [1, '#00939C'],
+      [2, '#8BC6C9'],
+      [null, '#C22E00']
+    ],
+    'should not mutate the color map of the color range'
+  );
 
   t.end();
 });

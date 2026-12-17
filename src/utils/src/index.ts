@@ -24,7 +24,11 @@ export {
   paletteIsColorBlindSafe,
   updateColorRangeByMatchingPalette,
   updateCustomColorRangeByColorUI,
-  initializeCustomPalette
+  initializeCustomPalette,
+  isCustomColorPalette,
+  toSavedCustomPalette,
+  canApplyCustomPalette,
+  applyCustomPaletteToColorRange
 } from './color-utils';
 export {errorNotification} from './notifications-utils';
 

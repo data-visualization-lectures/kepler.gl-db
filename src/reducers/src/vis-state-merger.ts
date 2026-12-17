@@ -11,13 +11,19 @@ import {
   applyFiltersToDatasets,
   validateFiltersUpdateDatasets,
   findById,
-  aggregate
+  aggregate,
+  toSavedCustomPalette
 } from '@kepler.gl/utils';
 
 import {Layer} from '@kepler.gl/layers';
 import {createEffect} from '@kepler.gl/effects';
 import {notNullorUndefined} from '@kepler.gl/common-utils';
-import {AGGREGATION_TYPES, LAYER_BLENDINGS, OVERLAY_BLENDINGS} from '@kepler.gl/constants';
+import {
+  AGGREGATION_TYPES,
+  DEFAULT_COLOR_UI,
+  LAYER_BLENDINGS,
+  OVERLAY_BLENDINGS
+} from '@kepler.gl/constants';
 import {CURRENT_VERSION, VisState, VisStateMergers, KeplerGLSchemaClass} from '@kepler.gl/schemas';
 
 import {
@@ -1003,6 +1009,26 @@ export function validateLayerWithData(
     visConfig,
     textLabel
   });
+
+  // custom palettes kept while a preset palette is in use, by color range property
+  const savedCustomPalettes = savedLayer.config.customPalettes || {};
+  const colorUI = Object.keys(savedCustomPalettes).reduce((accu, prop) => {
+    const palette = savedCustomPalettes[prop];
+    return Array.isArray(visConfig[prop]?.colors) &&
+      Array.isArray(palette?.colors) &&
+      palette.colors.length
+      ? {
+          ...accu,
+          [prop]: {
+            ...(accu[prop] || DEFAULT_COLOR_UI),
+            savedCustomPalette: toSavedCustomPalette(palette)
+          }
+        }
+      : accu;
+  }, newLayer.config.colorUI);
+  if (colorUI !== newLayer.config.colorUI) {
+    newLayer.updateLayerConfig({colorUI});
+  }
 
   // visual channel field is saved to be {name, type}
   // find visual channel field by matching both name and type

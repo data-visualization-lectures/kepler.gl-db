@@ -203,6 +203,8 @@ export type MiniColorRange = {
 export type ColorUI = {
   // customPalette in edit
   customPalette: ColorRange;
+  // the custom palette kept while a preset palette is in use, so it can be chosen again
+  savedCustomPalette?: ColorRange;
   // show color sketcher modal
   showSketcher: boolean | number;
   // show color range selection panel

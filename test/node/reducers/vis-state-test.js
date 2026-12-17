@@ -17,6 +17,7 @@ import {
   DEFAULT_ANIMATION_CONFIG,
   serializeLayer,
   validateLayerWithData,
+  parseLayerConfig,
   defaultInteractionConfig,
   closeSpecificMapAtIndex,
   initialFileLoadingProgress,
@@ -4782,7 +4783,8 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom Palette', t => {
       colorRangeConfig: {
         colorBlindSafe: false,
         type: 'all',
-        steps: 4,
+        // the custom palette in use has 3 colors
+        steps: 3,
         reversed: false,
         custom: false,
         customBreaks: false
@@ -4855,7 +4857,8 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom Palette', t => {
       colorRangeConfig: {
         colorBlindSafe: false,
         type: 'all',
-        steps: 4,
+        // the custom palette in use has 3 colors
+        steps: 3,
         reversed: false,
         custom: true,
         customBreaks: false
@@ -7463,6 +7466,257 @@ test('#updateCustomColorRangeByColorUI -> reverse returns a new custom colorRang
   t.end();
 });
 
+test('#visStateReducer -> LAYER_VIS_CONFIG_CHANGE. keep the custom palette a preset palette replaces', t => {
+  const initialState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const layerId = initialState.layers[0].id;
+  const getLayer = state => state.layers.find(l => l.id === layerId);
+  const {schema} = initialState;
+  const layerToJson = layer =>
+    schema.getConfigToSave({
+      visState: {layers: [layer], layerOrder: [layer.id]}
+    }).config.visState.layers?.[0];
+
+  const customColors = ['#111111', '#222222', '#333333'];
+  const customRange = {
+    name: 'color.customPalette',
+    type: 'custom',
+    category: 'Custom',
+    colors: customColors
+  };
+  const presetRange = {
+    name: 'Uber Viz Diverging',
+    type: 'diverging',
+    category: 'Uber',
+    colors: ['#00939C', '#8BC6C9', '#EB9373', '#C22E00']
+  };
+  const expectedKept = {...customRange, reversed: false};
+
+  t.equal(
+    layerToJson(getLayer(initialState)).config.customPalettes,
+    undefined,
+    'should not save customPalettes when no custom palette is kept'
+  );
+
+  // apply a custom palette
+  const customState = reducer(
+    initialState,
+    VisStateActions.layerVisConfigChange(getLayer(initialState), {colorRange: customRange})
+  );
+  t.equal(
+    getLayer(customState).config.colorUI.colorRange.savedCustomPalette,
+    undefined,
+    'should not keep a custom palette while it is in use'
+  );
+
+  // a change of another vis config keeps nothing
+  const opacityState = reducer(
+    customState,
+    VisStateActions.layerVisConfigChange(getLayer(customState), {opacity: 0.5})
+  );
+  t.equal(
+    getLayer(opacityState).config.colorUI.colorRange.savedCustomPalette,
+    undefined,
+    'should not keep a custom palette when another vis config changes'
+  );
+
+  // replace it with a preset palette
+  const presetState = reducer(
+    opacityState,
+    VisStateActions.layerVisConfigChange(getLayer(opacityState), {colorRange: presetRange})
+  );
+  t.deepEqual(
+    getLayer(presetState).config.visConfig.colorRange,
+    presetRange,
+    'should set the preset palette'
+  );
+  t.deepEqual(
+    getLayer(presetState).config.colorUI.colorRange.savedCustomPalette,
+    expectedKept,
+    'should keep the custom palette the preset palette replaced'
+  );
+  t.notEqual(
+    getLayer(presetState).config.colorUI.colorRange.savedCustomPalette.colors,
+    customColors,
+    'should keep a copy of the colors'
+  );
+  t.equal(
+    getLayer(presetState).config.colorUI.strokeColorRange?.savedCustomPalette,
+    undefined,
+    'should not keep it for another color range'
+  );
+
+  // another preset palette does not change what is kept
+  const preset2State = reducer(
+    presetState,
+    VisStateActions.layerVisConfigChange(getLayer(presetState), {
+      colorRange: {...presetRange, name: 'Other'}
+    })
+  );
+  t.deepEqual(
+    getLayer(preset2State).config.colorUI.colorRange.savedCustomPalette,
+    expectedKept,
+    'should still keep the custom palette after another preset palette'
+  );
+
+  // save and load
+  const savedLayer = layerToJson(getLayer(preset2State));
+  t.deepEqual(
+    savedLayer.config.customPalettes,
+    {colorRange: expectedKept},
+    'should save the kept custom palette as customPalettes'
+  );
+  t.equal(savedLayer.config.colorUI, undefined, 'should not save colorUI');
+
+  const stateToLoad = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const defaultColorRangeConfig = getLayer(stateToLoad).config.colorUI.colorRange.colorRangeConfig;
+  const loadedState = reducer(stateToLoad, VisStateActions.applyLayerConfig(layerId, savedLayer));
+  t.deepEqual(
+    getLayer(loadedState).config.colorUI.colorRange.savedCustomPalette,
+    expectedKept,
+    'should load the kept custom palette'
+  );
+  t.deepEqual(
+    getLayer(loadedState).config.colorUI.colorRange.colorRangeConfig,
+    defaultColorRangeConfig,
+    'should not change the rest of colorUI when loading'
+  );
+
+  // load as a saved map does, into a new layer
+  const datasetToLoad = stateToLoad.datasets[getLayer(stateToLoad).config.dataId];
+  const newLoadedLayer = validateLayerWithData(
+    datasetToLoad,
+    parseLayerConfig(schema, savedLayer),
+    stateToLoad.layerClasses
+  );
+  t.deepEqual(
+    newLoadedLayer.config.colorUI.colorRange.savedCustomPalette,
+    expectedKept,
+    'should load the kept custom palette into a new layer'
+  );
+  t.deepEqual(
+    newLoadedLayer.config.visConfig.colorRange,
+    {...presetRange, name: 'Other'},
+    'should load the palette in use into a new layer'
+  );
+  t.deepEqual(
+    layerToJson(newLoadedLayer).config.customPalettes,
+    {colorRange: expectedKept},
+    'should save the kept custom palette of a loaded layer again'
+  );
+
+  // a saved layer without customPalettes
+  // eslint-disable-next-line no-unused-vars
+  const {customPalettes: _, ...configWithout} = savedLayer.config;
+  // layers are updated in place, start from a new state
+  const loadedWithoutState = reducer(
+    CloneDeep(StateWFilesFiltersLayerColor.visState),
+    VisStateActions.applyLayerConfig(layerId, {...savedLayer, config: configWithout})
+  );
+  t.equal(
+    getLayer(loadedWithoutState).config.colorUI.colorRange.savedCustomPalette,
+    undefined,
+    'should load a layer saved without customPalettes'
+  );
+
+  // a config without customPalettes leaves the kept custom palette as it is
+  const keptState = reducer(
+    preset2State,
+    VisStateActions.applyLayerConfig(layerId, {
+      ...savedLayer,
+      config: {...configWithout, label: 'renamed'}
+    })
+  );
+  t.equal(getLayer(keptState).config.label, 'renamed', 'should apply the config');
+  t.deepEqual(
+    getLayer(keptState).config.colorUI.colorRange.savedCustomPalette,
+    expectedKept,
+    'should not remove the kept custom palette when the config has no customPalettes'
+  );
+
+  // the palette list follows the number of colors of the palette in use
+  const stepsLayerState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const presetSteps = getLayer(stepsLayerState).config.visConfig.colorRange.colors.length;
+  let stepsState = reducer(
+    stepsLayerState,
+    VisStateActions.layerColorUIChange(getLayer(stepsLayerState), 'colorRange', {showDropdown: 0})
+  );
+  // edit a custom palette with another number of colors, then leave the editor
+  stepsState = reducer(
+    stepsState,
+    VisStateActions.layerColorUIChange(getLayer(stepsState), 'colorRange', {
+      colorRangeConfig: {custom: true},
+      customPalette: customRange
+    })
+  );
+  stepsState = reducer(
+    stepsState,
+    VisStateActions.layerColorUIChange(getLayer(stepsState), 'colorRange', {
+      showSketcher: false,
+      colorRangeConfig: {custom: false}
+    })
+  );
+  t.equal(
+    getLayer(stepsState).config.colorUI.colorRange.colorRangeConfig.steps,
+    presetSteps,
+    'should list palettes with the number of colors in use after leaving the editor'
+  );
+  t.notEqual(presetSteps, customColors.length, 'the custom palette has another number of colors');
+  stepsState = reducer(
+    stepsState,
+    VisStateActions.layerVisConfigChange(getLayer(stepsState), {colorRange: customRange})
+  );
+  t.equal(
+    getLayer(stepsState).config.colorUI.colorRange.colorRangeConfig.steps,
+    customColors.length,
+    'should list palettes with the number of colors of the custom palette in use'
+  );
+
+  // a custom palette with custom breaks is not kept
+  const newState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const breaksState = reducer(
+    newState,
+    VisStateActions.layerVisConfigChange(getLayer(newState), {
+      colorRange: {
+        ...customRange,
+        colorMap: [
+          [1, '#111111'],
+          [2, '#222222'],
+          [null, '#333333']
+        ]
+      }
+    })
+  );
+  const breaksToPresetState = reducer(
+    breaksState,
+    VisStateActions.layerVisConfigChange(getLayer(breaksState), {colorRange: presetRange})
+  );
+  t.equal(
+    getLayer(breaksToPresetState).config.colorUI.colorRange.savedCustomPalette,
+    undefined,
+    'should not keep a palette that only comes with custom breaks'
+  );
+
+  // neither is the palette made to preview custom breaks, which has a name of its own
+  const previewLayerState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const previewState = reducer(
+    previewLayerState,
+    VisStateActions.layerVisConfigChange(getLayer(previewLayerState), {
+      colorRange: {...customRange, name: 'color.customPalette.custom.value', colorMap: null}
+    })
+  );
+  const previewToPresetState = reducer(
+    previewState,
+    VisStateActions.layerVisConfigChange(getLayer(previewState), {colorRange: presetRange})
+  );
+  t.equal(
+    getLayer(previewToPresetState).config.colorUI.colorRange.savedCustomPalette,
+    undefined,
+    'should not keep a palette made to preview custom breaks'
+  );
+
+  t.end();
+});
+
 test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom palette - select new steps', t => {
   const initialState = CloneDeep(StateWFilesFiltersLayerColor.visState);
   const pointLayer = initialState.layers[0];
@@ -7525,6 +7779,14 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom palette - select new ste
         type: 'custom',
         category: 'Custom',
         colors: ['#6BB5B9', '#AAD7D9', '#E6FAFA']
+      },
+      // the custom palette is kept when a preset palette replaces it
+      savedCustomPalette: {
+        name: 'color.customPalette',
+        type: 'custom',
+        category: 'Custom',
+        colors: ['#6BB5B9', '#AAD7D9', '#E6FAFA'],
+        reversed: false
       },
       colorRangeConfig: {
         type: 'all',

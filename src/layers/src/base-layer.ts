@@ -17,6 +17,7 @@ import {
   CHANNEL_SCALES,
   CHANNEL_SCALE_SUPPORTED_FIELDS,
   DEFAULT_COLOR_UI,
+  DEFAULT_CUSTOM_PALETTE,
   DEFAULT_HIGHLIGHT_COLOR,
   DEFAULT_LAYER_LABEL,
   DEFAULT_TEXT_LABEL,
@@ -76,7 +77,9 @@ import {
   getScaleFunction,
   initializeLayerColorMap,
   getCategoricalColorScale,
-  updateCustomColorRangeByColorUI
+  updateCustomColorRangeByColorUI,
+  isCustomColorPalette,
+  toSavedCustomPalette
 } from '@kepler.gl/utils';
 import memoize from 'lodash/memoize';
 import {
@@ -847,7 +850,68 @@ class Layer implements KeplerLayer {
   }
 
   updateLayerVisConfig(newVisConfig) {
+    this.keepReplacedCustomPalette(newVisConfig);
     this.config.visConfig = {...this.config.visConfig, ...newVisConfig};
+    return this;
+  }
+
+  /**
+   * When a custom palette is about to be replaced, keep it in colorUI,
+   * so that it stays a choice next to the preset palettes.
+   * Call it with the new vis config before the vis config is updated.
+   */
+  keepReplacedCustomPalette(newVisConfig) {
+    const {visConfig, colorUI} = this.config;
+    if (!isPlainObject(newVisConfig) || !visConfig) {
+      return this;
+    }
+
+    const kept = Object.keys(newVisConfig).reduce((accu, prop) => {
+      const previous = visConfig[prop];
+      const next = newVisConfig[prop] as ColorRange | undefined;
+      return previous !== next &&
+        isCustomColorPalette(previous) &&
+        Array.isArray(next?.colors) &&
+        !isCustomColorPalette(next)
+        ? {
+            ...accu,
+            [prop]: {
+              ...(colorUI[prop] || DEFAULT_COLOR_UI),
+              savedCustomPalette: toSavedCustomPalette(previous)
+            }
+          }
+        : accu;
+    }, {});
+
+    if (Object.keys(kept).length) {
+      this.updateLayerConfig({colorUI: {...colorUI, ...kept}});
+    }
+
+    // a custom palette comes with its own number of colors
+    Object.keys(newVisConfig).forEach(prop => {
+      const next = newVisConfig[prop] as ColorRange | undefined;
+      if (next && next.category === DEFAULT_CUSTOM_PALETTE.category && Array.isArray(next.colors)) {
+        this.syncColorUISteps(prop, next.colors.length);
+      }
+    });
+    return this;
+  }
+
+  // set the number of colors of the palette list, without changing the palette in use
+  syncColorUISteps(prop: string, steps: number) {
+    const {colorUI} = this.config;
+    const colorUIProp = colorUI[prop];
+    if (colorUIProp && steps > 0 && colorUIProp.colorRangeConfig.steps !== steps) {
+      this.updateLayerConfig({
+        colorUI: {
+          ...colorUI,
+          [prop]: {
+            ...colorUIProp,
+            colorRangeConfig: {...colorUIProp.colorRangeConfig, steps}
+          }
+        }
+      });
+    }
     return this;
   }
 
@@ -889,6 +953,12 @@ class Layer implements KeplerLayer {
       // if set colorRangeConfig to custom
       // initiate customPalette to be edited in the ui
       this.updateCustomPalette(newConfig, previous, prop);
+
+      // leaving the custom palette editor: the palette being edited may have another number
+      // of colors than the palette in use, which the palette list follows
+      if (newConfig.colorRangeConfig?.custom === false) {
+        this.syncColorUISteps(prop, visConfig[prop].colors.length);
+      }
     }
 
     return this;

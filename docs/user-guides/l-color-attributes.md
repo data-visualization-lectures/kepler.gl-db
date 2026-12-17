@@ -8,7 +8,7 @@ To choose a palette:
 
 <img src="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/documentation/l-color-attributes-0.png" alt="expand" width="500"/>
 
-2. To choose a custom palette, toggle on custom button. Click on each color to pick new color either by clicking on the color picker or inputting HEX/RGB values. Colors steps can be added, removed or shuffled.
+2. To choose a custom palette, click "Create custom palette…" at the top of the palette list. Click on each color to pick new color either by clicking on the color picker or inputting HEX/RGB values. Colors steps can be added, removed or shuffled. Once confirmed, the custom palette is listed above the preset palettes: click it to use it again after choosing a preset palette, or click the pencil button next to it to edit it. The custom palette is saved with the map, also while a preset palette is in use.
 
 <img src="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/documentation/l-color-attributes-1.png" alt="toggle" width="300"/>
 <img src="https://d1a3f4spazzrp4.cloudfront.net/kepler.gl/documentation/l-color-attributes-2.png" alt="toggle" width="300"/>

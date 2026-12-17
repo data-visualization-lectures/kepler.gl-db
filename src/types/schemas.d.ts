@@ -5,7 +5,7 @@ import {RGBColor, Merge, RequireFrom} from './types';
 
 import {Filter, InteractionConfig, AnimationConfig, SplitMap, Feature} from './reducers';
 
-import {LayerTextLabel} from './layers';
+import {ColorRange, LayerTextLabel} from './layers';
 
 export type SavedFilter = {
   dataId: Filter['dataId'];
@@ -65,6 +65,8 @@ export type SavedLayer = {
     visConfig: Record<string, any>;
     hidden: boolean;
     textLabel: Merge<LayerTextLabel, {field: {name: string; type: string} | null}>;
+    // custom palettes kept while a preset palette is in use, by color range property
+    customPalettes?: Record<string, ColorRange>;
   };
   visualChannels: SavedVisualChannels;
 };

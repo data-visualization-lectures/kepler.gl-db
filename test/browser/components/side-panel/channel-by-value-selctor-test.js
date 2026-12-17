@@ -64,7 +64,8 @@ const ExpectedCustomPalette = {
   showColorChart: true,
   colorRangeConfig: {
     type: 'all',
-    steps: 6,
+    // follows the number of colors of the custom palette in use
+    steps: 4,
     reversed: false,
     custom: false,
     customBreaks: true,
@@ -599,6 +600,22 @@ test('Components -> ChannelByValueSelector -> classification block', t => {
       'color'
     )
   );
+  // colorRangeConfig out of sync with the color range, as in a layer restored from a saved state
+  const unsyncedLayer = updatedState.visState.layers[0];
+  const unsyncedColorUI = unsyncedLayer.config.colorUI.colorRange;
+  unsyncedLayer.updateLayerConfig({
+    colorUI: {
+      ...unsyncedLayer.config.colorUI,
+      colorRange: {
+        ...unsyncedColorUI,
+        showDropdown: false,
+        colorRangeConfig: {
+          ...unsyncedColorUI.colorRangeConfig,
+          steps: unsyncedLayer.config.visConfig.colorRange.colors.length + 1
+        }
+      }
+    }
+  });
   const setColorUI = sinon.spy();
   const wrapper = mountChannelByValue(updatedState, setColorUI);
   const {colorRange} = updatedState.visState.layers[0].config.visConfig;

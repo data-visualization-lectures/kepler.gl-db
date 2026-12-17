@@ -1090,3 +1090,204 @@ test('Components -> LayerColorRangeSelector.render -> number of colors of custom
   );
   t.end();
 });
+
+test('Components -> ColorRangeSelector -> custom palette next to the preset palettes', t => {
+  const presetRange = {
+    name: 'Uber Viz Diverging',
+    type: 'diverging',
+    category: 'Uber',
+    colors: ['#00939C', '#8BC6C9', '#EB9373', '#C22E00']
+  };
+  const customRange = {
+    name: 'color.customPalette',
+    type: 'custom',
+    category: 'Custom',
+    colors: ['#111111', '#222222', '#333333']
+  };
+  const keptPalette = {...customRange, colors: ['#AA0000', '#00AA00', '#0000AA'], reversed: false};
+  const colorPaletteUI = {
+    customPalette: {name: 'color.customPalette', type: 'custom', category: 'Custom', colors: []},
+    showSketcher: false,
+    showDropdown: 0,
+    showColorChart: false,
+    colorRangeConfig: {
+      type: 'all',
+      steps: 4,
+      reversed: false,
+      colorBlindSafe: false,
+      custom: false,
+      customBreaks: false
+    }
+  };
+  const render = (selectedColorRange, ui = colorPaletteUI) => {
+    const onSelectColorRange = sinon.spy();
+    const setColorPaletteUI = sinon.spy();
+    const wrapper = mountWithTheme(
+      <IntlWrapper>
+        <ColorRangeSelector
+          selectedColorRange={selectedColorRange}
+          colorPaletteUI={ui}
+          onSelectColorRange={onSelectColorRange}
+          setColorPaletteUI={setColorPaletteUI}
+        />
+      </IntlWrapper>
+    );
+    return {wrapper, onSelectColorRange, setColorPaletteUI};
+  };
+  const rowColors = wrapper =>
+    wrapper
+      .find('.color-palette__custom-row')
+      .hostNodes()
+      .find('.color-range-palette__block')
+      .hostNodes()
+      .map(n => n.getDOMNode().style.backgroundColor);
+  const toRgb = hex => `rgb(${hexToRgb(hex).join(', ')})`;
+  const selectedPalettes = wrapper =>
+    wrapper.find(ColorPalette).filterWhere(n => n.props().isSelected).length;
+
+  // 1. no custom palette yet
+  let r = render(presetRange);
+  t.equal(
+    r.wrapper.find('.color-palette__custom-row').hostNodes().length,
+    0,
+    'should not render a custom palette row without a custom palette'
+  );
+  const createCustom = r.wrapper.find('.color-palette__create-custom').hostNodes();
+  t.equal(createCustom.length, 1, 'should render the create custom palette button');
+  const listHtml = r.wrapper.find('.color-range-selector').hostNodes().html();
+  t.ok(
+    listHtml.indexOf('color-palette__create-custom') < listHtml.indexOf('color-palette__type-tabs'),
+    'should render the create button above the preset palettes'
+  );
+  t.equal(selectedPalettes(r.wrapper), 1, 'should mark the preset palette in use');
+
+  // 2. a custom palette in use
+  r = render(customRange, {...colorPaletteUI, savedCustomPalette: keptPalette});
+  t.equal(
+    r.wrapper.find('.color-palette__create-custom').hostNodes().length,
+    0,
+    'should not render the create button with a custom palette'
+  );
+  t.deepEqual(
+    rowColors(r.wrapper),
+    customRange.colors.map(toRgb),
+    'should list the custom palette in use, not the kept one'
+  );
+  t.equal(selectedPalettes(r.wrapper), 1, 'should mark one palette as in use');
+  t.equal(
+    r.wrapper.find('.color-palette__custom-row').hostNodes().find(ColorPalette).props().isSelected,
+    true,
+    'should mark the custom palette as in use'
+  );
+  r.wrapper.find('.color-palette__custom-row .color-palette-outer').hostNodes().simulate('click');
+  t.ok(r.onSelectColorRange.notCalled, 'should not select the palette already in use');
+  r.wrapper.find('.color-palette__edit-custom').hostNodes().simulate('click');
+  t.deepEqual(
+    r.setColorPaletteUI.args,
+    [[{colorRangeConfig: {custom: true}}]],
+    'should edit a copy of the custom palette in use'
+  );
+
+  // 3. a preset palette in use, the custom palette is kept
+  r = render(presetRange, {...colorPaletteUI, savedCustomPalette: keptPalette});
+  t.deepEqual(rowColors(r.wrapper), keptPalette.colors.map(toRgb), 'should list the kept palette');
+  t.equal(
+    r.wrapper.find('.color-palette__custom-row').hostNodes().find(ColorPalette).props().isSelected,
+    false,
+    'should not mark the kept palette as in use'
+  );
+  t.equal(selectedPalettes(r.wrapper), 1, 'should mark the preset palette in use');
+  r.wrapper.find('.color-palette__custom-row .color-palette-outer').hostNodes().simulate('click');
+  t.deepEqual(
+    r.onSelectColorRange.args[0][0],
+    keptPalette,
+    'should select the kept custom palette when clicking its row'
+  );
+  r.wrapper.find('.color-palette__edit-custom').hostNodes().simulate('click');
+  t.deepEqual(
+    r.setColorPaletteUI.args,
+    [
+      [
+        {
+          colorRangeConfig: {custom: true},
+          customPalette: {...keptPalette, colorMap: undefined, colorLegends: undefined}
+        }
+      ]
+    ],
+    'should edit the kept custom palette'
+  );
+
+  // 4. custom breaks: the kept palette keeps the breaks
+  const colorMap = [
+    [1, '#00939C'],
+    [2, '#8BC6C9'],
+    [null, '#C22E00']
+  ];
+  const presetWithBreaks = {
+    ...presetRange,
+    colors: ['#00939C', '#8BC6C9', '#C22E00'],
+    colorMap
+  };
+  r = render(presetWithBreaks, {...colorPaletteUI, savedCustomPalette: keptPalette});
+  r.wrapper.find('.color-palette__custom-row .color-palette-outer').hostNodes().simulate('click');
+  t.deepEqual(
+    r.onSelectColorRange.args[0][0],
+    {
+      ...keptPalette,
+      colorMap: [
+        [1, '#AA0000'],
+        [2, '#00AA00'],
+        [null, '#0000AA']
+      ]
+    },
+    'should keep the breaks when selecting the kept custom palette'
+  );
+
+  // 5. custom breaks with another number of classes
+  r = render(
+    {...presetWithBreaks, colors: ['#00939C', '#C22E00'], colorMap: colorMap.slice(1)},
+    {...colorPaletteUI, savedCustomPalette: keptPalette}
+  );
+  const disabledRow = r.wrapper.find('.color-palette__custom-row .color-palette-outer').hostNodes();
+  t.ok(disabledRow.hasClass('disabled'), 'should disable the kept palette');
+  t.ok(
+    disabledRow.props().title.includes('(2)'),
+    'should tell the number of classes the palette needs'
+  );
+  disabledRow.simulate('click');
+  t.ok(r.onSelectColorRange.notCalled, 'should not select a palette that does not fit the breaks');
+  t.equal(
+    r.wrapper.find('.color-palette__edit-custom').hostNodes().props().disabled,
+    true,
+    'should disable editing the kept palette'
+  );
+
+  // 6. the editor
+  const editingUI = {
+    ...colorPaletteUI,
+    customPalette: customRange,
+    colorRangeConfig: {...colorPaletteUI.colorRangeConfig, custom: true}
+  };
+  r = render(presetRange, editingUI);
+  r.wrapper.find('.color-palette__back').hostNodes().simulate('click');
+  t.deepEqual(
+    r.setColorPaletteUI.args,
+    [[{showSketcher: false, colorRangeConfig: {custom: false}}]],
+    'should go back to the palette list'
+  );
+  t.ok(r.onSelectColorRange.notCalled, 'should not select a palette when going back');
+
+  r = render(presetRange, editingUI);
+  r.wrapper.find('.confirm-apply__button').hostNodes().simulate('click');
+  t.ok(
+    r.setColorPaletteUI.calledWith({savedCustomPalette: {...customRange, reversed: false}}),
+    'should keep the confirmed custom palette'
+  );
+  t.deepEqual(
+    r.onSelectColorRange.args[0][0],
+    customRange,
+    'should select the confirmed custom palette'
+  );
+
+  t.end();
+});

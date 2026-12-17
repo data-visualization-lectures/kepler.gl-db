@@ -622,6 +622,11 @@ ${'```'}
   color: {
     customPalette: 'Custom Palette',
     createCustomPalette: 'Create custom palette…',
+    editCustomPalette: 'Edit custom palette',
+    presetPalettes: 'Preset palettes',
+    backToPaletteList: 'Back to the palette list',
+    customPaletteStepMismatch:
+      'Cannot be used with custom breaks: it needs as many colors as classes ({steps})',
     steps: 'Colors',
     classes: 'Classes',
     classification: 'Classification',
@@ -635,7 +640,7 @@ ${'```'}
     colorBlindSafe: 'Colorblind safe only',
     reversed: 'Reversed',
     disableStepReason: `With custom breaks, add or remove breaks by editing the classification method`,
-    disableCustomPaletteStepReason: `For a custom palette, add or remove colors with "Create custom palette…" in the color palette`,
+    disableCustomPaletteStepReason: `For a custom palette, add or remove colors by editing it in the color palette`,
     preset: 'Preset Colors',
     picker: 'Color Picker'
   },
