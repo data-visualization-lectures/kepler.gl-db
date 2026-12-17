@@ -213,6 +213,7 @@ export default {
     select: 'Выбрать',
     polygon: 'Многоугольник',
     rectangle: 'Квадрат',
+    point: 'Point',
     hide: 'Скрыть',
     show: 'Показать',
     ...LOCALES

@@ -23,7 +23,8 @@ import {
   Layer,
   LayerClassesType,
   OVERLAY_TYPE_CONST,
-  getEditorLayer
+  getEditorLayer,
+  getEditorAnnotationLayers
 } from '@kepler.gl/layers';
 
 import KeplerTable from '@kepler.gl/table';
@@ -344,6 +345,7 @@ export type ComputeDeckLayersProps = {
     };
     selectedFeatureIndexes: number[];
     viewport: Viewport;
+    mapIndex?: number;
   };
 };
 
@@ -455,6 +457,7 @@ export function computeDeckLayers(
   const editorLayer: any[] = [];
   if (editorInfo) {
     editorLayer.push(
+      ...getEditorAnnotationLayers(editorInfo),
       getEditorLayer({
         ...editorInfo
       })

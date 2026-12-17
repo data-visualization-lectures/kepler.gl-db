@@ -292,6 +292,7 @@ export default {
     select: 'Select',
     polygon: 'Polygon',
     rectangle: 'Rectangle',
+    point: 'Point',
     hide: 'Hide',
     show: 'Show',
     ...LOCALES
@@ -300,6 +301,8 @@ export default {
     filterLayer: 'Filter Layers',
     filterLayerDisabled: 'Non-polygon geometries cannot be used for filtering',
     copyGeometry: 'Copy Geometry',
+    label: 'Label',
+    labelPlaceholder: 'Text shown next to the point',
     noLayersToFilter: 'No layers to filter'
   },
 

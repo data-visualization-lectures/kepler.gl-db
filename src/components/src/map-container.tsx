@@ -833,7 +833,8 @@ export default function MapContainerFactory(
                   // @ts-ignore Argument of type 'unknown' is not assignable to parameter of type 'number'.
                   editorFeatureSelectedIndex
                 ),
-                viewport
+                viewport,
+                mapIndex: index
               }
             : undefined
         },
@@ -1087,9 +1088,7 @@ export default function MapContainerFactory(
         preserveDrawingBuffer: true,
         mapboxAccessToken: currentStyle?.accessToken || mapboxApiAccessToken,
         // baseApiUrl: mapboxApiUrl,
-        ...(baseMapLibraryName === 'maplibre'
-          ? {mapLib: baseMapLibraryConfig.getMapLib()}
-          : {}),
+        ...(baseMapLibraryName === 'maplibre' ? {mapLib: baseMapLibraryConfig.getMapLib()} : {}),
         transformRequest:
           this.props.transformRequest ||
           transformRequest(currentStyle?.accessToken || mapboxApiAccessToken)
@@ -1165,6 +1164,7 @@ export default function MapContainerFactory(
             layers={layers}
             onDeleteFeature={visStateActions.deleteFeature}
             onSelect={visStateActions.setSelectedFeature}
+            onSetFeatures={visStateActions.setFeatures}
             onTogglePolygonFilter={visStateActions.setPolygonFilterLayer}
             onSetEditorMode={visStateActions.setEditorMode}
             style={{

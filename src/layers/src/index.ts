@@ -121,7 +121,7 @@ export * from './mapbox-utils';
 export * from './h3-hexagon-layer';
 export {default as Table} from './table';
 
-export {getEditorLayer} from './editor-layer/editor-layer';
+export {getEditorLayer, getEditorAnnotationLayers} from './editor-layer/editor-layer';
 
 export {
   default as ScenegraphLayer,
@@ -131,6 +131,7 @@ export {default as ScenegraphLayerIcon} from './scenegraph-layer/scenegraph-laye
 
 import {
   isDrawingActive,
+  isAnnotationPoint,
   onClick,
   onHover,
   getTooltip,
@@ -139,6 +140,7 @@ import {
 import WMSLayer from './wms-layer/wms-layer';
 export const EditorLayerUtils = {
   isDrawingActive,
+  isAnnotationPoint,
   onClick,
   onHover,
   getTooltip,

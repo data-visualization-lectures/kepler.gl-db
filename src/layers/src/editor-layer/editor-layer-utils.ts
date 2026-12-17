@@ -13,7 +13,24 @@ import {EDITOR_LAYER_ID, EDITOR_MODES} from '@kepler.gl/constants';
  */
 export function isDrawingActive(editorMenuActive: boolean, mode: string): boolean {
   return (
-    editorMenuActive && (mode === EDITOR_MODES.DRAW_POLYGON || mode === EDITOR_MODES.DRAW_RECTANGLE)
+    editorMenuActive &&
+    (mode === EDITOR_MODES.DRAW_POLYGON ||
+      mode === EDITOR_MODES.DRAW_RECTANGLE ||
+      mode === EDITOR_MODES.DRAW_POINT)
+  );
+}
+
+/**
+ * Returns true if the feature is an annotation point drawn by the user,
+ * as opposed to an edit handle or a guide of the editor layer.
+ * @param feature A feature of the editor layer.
+ */
+export function isAnnotationPoint(feature?: Feature | null): boolean {
+  return Boolean(
+    feature?.id &&
+      feature.geometry?.type === 'Point' &&
+      !feature.properties?.editHandleType &&
+      !feature.properties?.guideType
   );
 }
 
@@ -73,10 +90,10 @@ export function onClick(
         };
       }
 
-      if (objectType?.endsWith('Polygon')) {
+      if (objectType?.endsWith('Polygon') || isAnnotationPoint(info.object)) {
         setSelectedFeature(info.object, clickContext);
       } else {
-        // don't select points
+        // don't select edit handles
         setSelectedFeature(editor.selectedFeature, clickContext);
       }
     }
@@ -179,6 +196,13 @@ export function getTooltip(
 
     if (object?.properties?.editHandleType === 'intermediate') {
       return getTooltipObject('Click to insert a point', theme, {
+        leftOfCursor: closeToLeftEdge,
+        aboveCursor: closeToBottomEdge
+      });
+    }
+
+    if (isAnnotationPoint(object)) {
+      return getTooltipObject('Click to select the point\nRight click to edit the label', theme, {
         leftOfCursor: closeToLeftEdge,
         aboveCursor: closeToBottomEdge
       });

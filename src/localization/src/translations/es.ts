@@ -222,6 +222,7 @@ export default {
     select: 'selecciona',
     polygon: 'polígono',
     rectangle: 'rectángulo',
+    point: 'Point',
     hide: 'esconder',
     show: 'mostrar',
     ...LOCALES

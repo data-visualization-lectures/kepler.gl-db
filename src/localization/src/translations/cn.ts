@@ -210,6 +210,7 @@ export default {
     select: '选择',
     polygon: 'polygon',
     rectangle: 'rectangle',
+    point: 'Point',
     hide: '隐藏',
     show: '显示',
     ...LOCALES

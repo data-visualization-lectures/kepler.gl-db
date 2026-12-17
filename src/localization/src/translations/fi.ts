@@ -213,6 +213,7 @@ export default {
     select: 'valitse',
     polygon: 'polygoni',
     rectangle: 'nelikulmio',
+    point: 'Point',
     hide: 'piilota',
     show: 'näytä',
     ...LOCALES
