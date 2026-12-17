@@ -531,6 +531,24 @@ class VisConfigSchemaV1 extends Schema {
   }
 }
 
+// The custom palette kept while a preset palette is in use lives in colorUI, which is not saved.
+// Save only that palette, as config.customPalettes: {[color range property]: color range}
+class CustomPalettesSchemaV1 extends Schema {
+  key = 'customPalettes';
+
+  save(colorUI) {
+    const customPalettes = Object.keys(colorUI || {}).reduce(
+      (accu, prop) =>
+        colorUI[prop]?.savedCustomPalette
+          ? {...accu, [prop]: colorUI[prop].savedCustomPalette}
+          : accu,
+      {}
+    );
+
+    return Object.keys(customPalettes).length ? {[this.key]: customPalettes} : {};
+  }
+}
+
 export const layerPropsV1 = {
   id: null,
   type: null,
@@ -555,7 +573,13 @@ export const layerPropsV1 = {
       textLabel: new TextLabelSchemaV1({
         version: VERSIONS.v1,
         key: 'textLabel'
-      })
+      }),
+      // saved from colorUI
+      colorUI: new CustomPalettesSchemaV1({
+        version: VERSIONS.v1
+      }),
+      // loaded as it is saved
+      customPalettes: null
     }
   }),
   visualChannels: new VisualChannelSchemaV1({

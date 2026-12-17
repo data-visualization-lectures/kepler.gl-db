@@ -76,7 +76,9 @@ import {
   getScaleFunction,
   initializeLayerColorMap,
   getCategoricalColorScale,
-  updateCustomColorRangeByColorUI
+  updateCustomColorRangeByColorUI,
+  isCustomColorPalette,
+  toSavedCustomPalette
 } from '@kepler.gl/utils';
 import memoize from 'lodash/memoize';
 import {
@@ -847,7 +849,42 @@ class Layer implements KeplerLayer {
   }
 
   updateLayerVisConfig(newVisConfig) {
+    this.keepReplacedCustomPalette(newVisConfig);
     this.config.visConfig = {...this.config.visConfig, ...newVisConfig};
+    return this;
+  }
+
+  /**
+   * When a custom palette is about to be replaced, keep it in colorUI,
+   * so that it stays a choice next to the preset palettes.
+   * Call it with the new vis config before the vis config is updated.
+   */
+  keepReplacedCustomPalette(newVisConfig) {
+    const {visConfig, colorUI} = this.config;
+    if (!isPlainObject(newVisConfig) || !visConfig) {
+      return this;
+    }
+
+    const kept = Object.keys(newVisConfig).reduce((accu, prop) => {
+      const previous = visConfig[prop];
+      const next = newVisConfig[prop] as ColorRange | undefined;
+      return previous !== next &&
+        isCustomColorPalette(previous) &&
+        Array.isArray(next?.colors) &&
+        !isCustomColorPalette(next)
+        ? {
+            ...accu,
+            [prop]: {
+              ...(colorUI[prop] || DEFAULT_COLOR_UI),
+              savedCustomPalette: toSavedCustomPalette(previous)
+            }
+          }
+        : accu;
+    }, {});
+
+    if (Object.keys(kept).length) {
+      this.updateLayerConfig({colorUI: {...colorUI, ...kept}});
+    }
     return this;
   }
 

@@ -549,6 +549,23 @@ export function applyLayerConfigUpdater(
       delete changed.visConfig;
     }
 
+    if ('customPalettes' in changed) {
+      // the kept custom palettes are saved from colorUI, which is not a saved config itself
+      const oldColorUI = oldLayer.config.colorUI;
+      const newColorUI = newLayer.config.colorUI;
+      const colorUI = Object.keys({...newColorUI, ...oldColorUI}).reduce((accu, prop) => {
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
+        const {savedCustomPalette: _, ...rest} = oldColorUI[prop] || newColorUI[prop];
+        const savedCustomPalette = newColorUI[prop]?.savedCustomPalette;
+        return {
+          ...accu,
+          [prop]: savedCustomPalette ? {...rest, savedCustomPalette} : rest
+        };
+      }, {});
+      nextState = layerConfigChangeUpdater(nextState, layerConfigChange(oldLayer, {colorUI}));
+      delete changed.customPalettes;
+    }
+
     Object.keys(oldLayer.visualChannels).forEach(channelName => {
       const channel = oldLayer.visualChannels[channelName];
       const channelPropNames = VISUAL_CHANNEL_PROP_TYPES.map(prop => channel[prop]);
@@ -1112,7 +1129,9 @@ export function layerVisConfigChangeUpdater(
     ...action.newVisConfig
   };
 
-  const newLayer = oldLayer.updateLayerConfig({visConfig: newVisConfig});
+  const newLayer = oldLayer
+    .keepReplacedCustomPalette(action.newVisConfig)
+    .updateLayerConfig({visConfig: newVisConfig});
 
   if (newLayer.shouldCalculateLayerData(props)) {
     const oldLayerData = state.layerData[idx];

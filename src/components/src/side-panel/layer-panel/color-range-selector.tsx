@@ -12,9 +12,13 @@ import {
   paletteIsSteps,
   paletteIsType,
   paletteIsColorBlindSafe,
-  capitalizeFirstLetter
+  capitalizeFirstLetter,
+  applyCustomPaletteToColorRange,
+  canApplyCustomPalette,
+  toSavedCustomPalette
 } from '@kepler.gl/utils';
 import { PanelLabel } from '../../common/styled-components';
+import { Add, ArrowLeft, Edit } from '../../common/icons';
 import Checkbox from '../../common/checkbox';
 import ColorPalettePanel from './color-palette';
 import CustomPaletteFactory from './custom-palette';
@@ -94,8 +98,80 @@ const StyledPaletteTypeTab = styled.button`
   }
 `;
 
+const StyledPaletteSection = styled.div`
+  padding: 12px 12px 4px 12px;
+
+  .color-palette__section__label {
+    margin-bottom: 0;
+  }
+`;
+
+const StyledPaletteDivider = styled.div`
+  height: 1px;
+  margin-top: 8px;
+  background-color: ${props => props.theme.dropdownListBorderTop};
+`;
+
+const StyledCustomPaletteRow = styled.div.attrs({
+  className: 'color-palette__custom-row'
+})`
+  display: flex;
+  align-items: center;
+  padding-right: 8px;
+
+  .color-palette-outer {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .color-palette-outer.disabled {
+    opacity: 0.4;
+    &:hover {
+      background-color: transparent;
+      cursor: not-allowed;
+    }
+  }
+`;
+
+const StyledPaletteIconButton = styled.button`
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background-color: transparent;
+  color: ${props => props.theme.subtextColor};
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    color: ${props => props.theme.textColorHl};
+    background-color: ${props => props.theme.panelBackgroundHover};
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+`;
+
+const StyledCustomPaletteHeader = styled.div`
+  display: flex;
+  align-items: center;
+  padding: 8px 12px 0 4px;
+
+  .color-palette__config__label {
+    margin: 0 0 0 4px;
+  }
+`;
+
 const StyledCreateCustomPalette = styled.button`
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 6px;
   width: 100%;
   margin-top: 4px;
   padding: 8px 12px;
@@ -162,7 +238,8 @@ function ColorRangeSelectorFactory(
     onSelectColorRange = noop,
     selectedColorRange
   }) => {
-    const { customPalette, showSketcher, colorRangeConfig } = colorPaletteUI;
+    const intl = useIntl();
+    const { customPalette, savedCustomPalette, showSketcher, colorRangeConfig } = colorPaletteUI;
     const { type, steps, colorBlindSafe, reversed } = colorRangeConfig;
     const colorBlindSafeId = `color-palette-colorblind-safe-${useId()}`;
 
@@ -210,8 +287,60 @@ function ColorRangeSelectorFactory(
     }, [setColorPaletteUI]);
 
     const _onApply = useCallback(
-      e => onSelectColorRange(customPalette, e),
-      [customPalette, onSelectColorRange]
+      e => {
+        // keep the confirmed palette, so that it stays a choice once a preset palette replaces it
+        setColorPaletteUI({ savedCustomPalette: toSavedCustomPalette(customPalette) });
+        onSelectColorRange(customPalette, e);
+      },
+      [customPalette, onSelectColorRange, setColorPaletteUI]
+    );
+
+    // the custom palette in use, or else the one kept from before a preset palette replaced it
+    const isCustomSelected = selectedColorRange.category === customPalette.category;
+    const keptCustomPalette =
+      savedCustomPalette && savedCustomPalette.colors?.length ? savedCustomPalette : null;
+    const listedCustomPalette = isCustomSelected ? selectedColorRange : keptCustomPalette;
+    // a color range with custom breaks only takes a palette with as many colors as classes
+    const canApplyKept = Boolean(
+      !isCustomSelected &&
+        keptCustomPalette &&
+        canApplyCustomPalette(selectedColorRange, keptCustomPalette)
+    );
+    const isKeptDisabled = Boolean(!isCustomSelected && keptCustomPalette && !canApplyKept);
+
+    const _onSelectCustomPalette = useCallback(
+      e => {
+        e.stopPropagation();
+        if (canApplyKept && keptCustomPalette) {
+          onSelectColorRange(
+            applyCustomPaletteToColorRange(selectedColorRange, keptCustomPalette),
+            e
+          );
+        }
+      },
+      [canApplyKept, keptCustomPalette, selectedColorRange, onSelectColorRange]
+    );
+
+    const _onEditCustomPalette = useCallback(
+      e => {
+        e.stopPropagation();
+        setColorPaletteUI(
+          isCustomSelected || !keptCustomPalette
+            ? // edit a copy of the palette in use
+              { colorRangeConfig: { custom: true } }
+            : // edit the kept palette, on the color map and legends of the palette in use
+              {
+                colorRangeConfig: { custom: true },
+                customPalette: {
+                  // name both, as this is merged into the palette that was edited before
+                  colorMap: undefined,
+                  colorLegends: undefined,
+                  ...applyCustomPaletteToColorRange(selectedColorRange, keptCustomPalette)
+                }
+              }
+        );
+      },
+      [isCustomSelected, keptCustomPalette, selectedColorRange, setColorPaletteUI]
     );
 
     const _onSelectPalette = useCallback(
@@ -229,11 +358,20 @@ function ColorRangeSelectorFactory(
       <StyledColorRangeSelector>
         {colorRangeConfig.custom ? (
           <>
-            <StyledColorConfig>
+            <StyledCustomPaletteHeader>
+              <StyledPaletteIconButton
+                type="button"
+                className="color-palette__back"
+                title={intl.formatMessage({ id: 'color.backToPaletteList' })}
+                aria-label={intl.formatMessage({ id: 'color.backToPaletteList' })}
+                onClick={_onCustomPaletteCancel}
+              >
+                <ArrowLeft height="14px" />
+              </StyledPaletteIconButton>
               <PanelLabel className="color-palette__config__label">
                 <FormattedMessage id="color.customPalette" />
               </PanelLabel>
-            </StyledColorConfig>
+            </StyledCustomPaletteHeader>
             <StyledColorPalette>
               <ColorPalettePanel colors={customPalette.colors} />
             </StyledColorPalette>
@@ -247,7 +385,56 @@ function ColorRangeSelectorFactory(
           </>
         ) : (
           <>
+            <StyledPaletteSection className="color-palette__custom" onClick={e => e.stopPropagation()}>
+              <PanelLabel className="color-palette__section__label">
+                <FormattedMessage id="color.customPalette" />
+              </PanelLabel>
+            </StyledPaletteSection>
+            {listedCustomPalette ? (
+              <StyledCustomPaletteRow>
+                <StyledColorRange
+                  className={isKeptDisabled ? 'disabled' : ''}
+                  title={
+                    isKeptDisabled
+                      ? intl.formatMessage(
+                          { id: 'color.customPaletteStepMismatch' },
+                          { steps: selectedColorRange.colors.length }
+                        )
+                      : undefined
+                  }
+                  onClick={_onSelectCustomPalette}
+                >
+                  <ColorPalettePanel
+                    colors={listedCustomPalette.colors}
+                    isSelected={isCustomSelected}
+                  />
+                </StyledColorRange>
+                <StyledPaletteIconButton
+                  type="button"
+                  className="color-palette__edit-custom"
+                  title={intl.formatMessage({ id: 'color.editCustomPalette' })}
+                  aria-label={intl.formatMessage({ id: 'color.editCustomPalette' })}
+                  disabled={isKeptDisabled}
+                  onClick={_onEditCustomPalette}
+                >
+                  <Edit height="14px" />
+                </StyledPaletteIconButton>
+              </StyledCustomPaletteRow>
+            ) : (
+              <StyledCreateCustomPalette
+                type="button"
+                className="color-palette__create-custom"
+                onClick={_onCreateCustomPalette}
+              >
+                <Add height="12px" />
+                <FormattedMessage id="color.createCustomPalette" />
+              </StyledCreateCustomPalette>
+            )}
+            <StyledPaletteDivider />
             <StyledColorConfig className="color-palette__config" onClick={e => e.stopPropagation()}>
+              <PanelLabel className="color-palette__section__label">
+                <FormattedMessage id="color.presetPalettes" />
+              </PanelLabel>
               <PaletteTypeTabs value={type} onChange={_onSelectType} />
               <Checkbox
                 id={colorBlindSafeId}
@@ -269,13 +456,6 @@ function ColorRangeSelectorFactory(
                   steps={steps}
                 />
               ))}
-              <StyledCreateCustomPalette
-                type="button"
-                className="color-palette__create-custom"
-                onClick={_onCreateCustomPalette}
-              >
-                <FormattedMessage id="color.createCustomPalette" />
-              </StyledCreateCustomPalette>
             </div>
           </>
         )}
@@ -286,9 +466,9 @@ function ColorRangeSelectorFactory(
   return ColorRangeSelector;
 }
 
-const StyledColorRange = styled.div.attrs({
-  className: 'color-palette-outer'
-})`
+const StyledColorRange = styled.div.attrs<{ className?: string }>(props => ({
+  className: `color-palette-outer ${props.className || ''}`.trim()
+}))`
   padding: 0 8px;
   &:hover {
     background-color: ${props => props.theme.panelBackgroundHover};

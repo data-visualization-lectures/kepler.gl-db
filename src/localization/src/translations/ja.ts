@@ -622,7 +622,12 @@ ${'```'}
   },
   color: {
     customPalette: 'カスタムパレット',
-    createCustomPalette: 'パレットを自作…',
+    createCustomPalette: 'カスタムパレットを作成…',
+    editCustomPalette: 'カスタムパレットを編集',
+    presetPalettes: 'プリセット',
+    backToPaletteList: '配色の一覧に戻る',
+    customPaletteStepMismatch:
+      'カスタム区分では、色数が階級数（{steps}）と同じパレットだけ使えます',
     steps: '色数',
     classes: '階級数',
     classification: '階級分類',
@@ -637,7 +642,7 @@ ${'```'}
     reversed: '反転',
     disableStepReason: 'カスタム区分では、階級分類方法の「編集」で区分を増減してください',
     disableCustomPaletteStepReason:
-      '自作パレットの色数は、配色の「パレットを自作…」で増減してください',
+      'カスタムパレットの色数は、配色の「カスタムパレットを編集」で増減してください',
     preset: 'プリセットの色',
     picker: 'カラーピッカー'
   },

@@ -428,6 +428,58 @@ export function updateColorRangeBySelectedPalette(oldColorRange, colorPalette, c
   return replaceColorsInColorRange(colorRange, newColors);
 }
 
+/**
+ * Whether a color range is a custom palette that has no color map (no custom breaks)
+ */
+export function isCustomColorPalette(colorRange?: ColorRange | null): boolean {
+  return Boolean(
+    colorRange &&
+      colorRange.category === DEFAULT_CUSTOM_PALETTE.category &&
+      !hasColorMap(colorRange)
+  );
+}
+
+/**
+ * The custom palette of a color range, without the color map and legends of that color range
+ */
+export function toSavedCustomPalette(colorRange: ColorRange): ColorRange {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const {colorMap, colorLegends, ...palette} = colorRange;
+  return {
+    ...palette,
+    name: DEFAULT_CUSTOM_PALETTE.name,
+    type: DEFAULT_CUSTOM_PALETTE.type,
+    category: DEFAULT_CUSTOM_PALETTE.category,
+    colors: [...colorRange.colors],
+    reversed: Boolean(colorRange.reversed)
+  };
+}
+
+/**
+ * Whether a saved custom palette can replace the colors of a color range.
+ * A color range with a color map (custom breaks) only takes a palette with as many colors as it has classes.
+ */
+export function canApplyCustomPalette(colorRange: ColorRange, customPalette: ColorRange): boolean {
+  return !hasColorMap(colorRange) || colorRange.colors.length === customPalette.colors.length;
+}
+
+/**
+ * Apply a saved custom palette to a color range, keeping the color map and legends of the color range
+ */
+export function applyCustomPaletteToColorRange(
+  oldColorRange: ColorRange,
+  customPalette: ColorRange
+): ColorRange {
+  const colorRange = {
+    ...toSavedCustomPalette(customPalette),
+    colors: oldColorRange.colors,
+    ...(oldColorRange.colorMap ? {colorMap: oldColorRange.colorMap} : {}),
+    ...(oldColorRange.colorLegends ? {colorLegends: oldColorRange.colorLegends} : {})
+  };
+
+  return replaceColorsInColorRange(colorRange, [...customPalette.colors]);
+}
+
 const UberNameRegex = new RegExp(/^([A-Za-z ])+/g);
 const ColorBrewerRegex = new RegExp(/^ColorBrewer ([A-Za-z1-9])+/g);
 
