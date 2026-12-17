@@ -4783,7 +4783,8 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom Palette', t => {
       colorRangeConfig: {
         colorBlindSafe: false,
         type: 'all',
-        steps: 4,
+        // the custom palette in use has 3 colors
+        steps: 3,
         reversed: false,
         custom: false,
         customBreaks: false
@@ -4856,7 +4857,8 @@ test('#visStateReducer -> LAYER_COLOR_UI_CHANGE. custom Palette', t => {
       colorRangeConfig: {
         colorBlindSafe: false,
         type: 'all',
-        steps: 4,
+        // the custom palette in use has 3 colors
+        steps: 3,
         reversed: false,
         custom: true,
         customBreaks: false
@@ -7616,6 +7618,59 @@ test('#visStateReducer -> LAYER_VIS_CONFIG_CHANGE. keep the custom palette a pre
     'should load a layer saved without customPalettes'
   );
 
+  // a config without customPalettes leaves the kept custom palette as it is
+  const keptState = reducer(
+    preset2State,
+    VisStateActions.applyLayerConfig(layerId, {
+      ...savedLayer,
+      config: {...configWithout, label: 'renamed'}
+    })
+  );
+  t.equal(getLayer(keptState).config.label, 'renamed', 'should apply the config');
+  t.deepEqual(
+    getLayer(keptState).config.colorUI.colorRange.savedCustomPalette,
+    expectedKept,
+    'should not remove the kept custom palette when the config has no customPalettes'
+  );
+
+  // the palette list follows the number of colors of the palette in use
+  const stepsLayerState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const presetSteps = getLayer(stepsLayerState).config.visConfig.colorRange.colors.length;
+  let stepsState = reducer(
+    stepsLayerState,
+    VisStateActions.layerColorUIChange(getLayer(stepsLayerState), 'colorRange', {showDropdown: 0})
+  );
+  // edit a custom palette with another number of colors, then leave the editor
+  stepsState = reducer(
+    stepsState,
+    VisStateActions.layerColorUIChange(getLayer(stepsState), 'colorRange', {
+      colorRangeConfig: {custom: true},
+      customPalette: customRange
+    })
+  );
+  stepsState = reducer(
+    stepsState,
+    VisStateActions.layerColorUIChange(getLayer(stepsState), 'colorRange', {
+      showSketcher: false,
+      colorRangeConfig: {custom: false}
+    })
+  );
+  t.equal(
+    getLayer(stepsState).config.colorUI.colorRange.colorRangeConfig.steps,
+    presetSteps,
+    'should list palettes with the number of colors in use after leaving the editor'
+  );
+  t.notEqual(presetSteps, customColors.length, 'the custom palette has another number of colors');
+  stepsState = reducer(
+    stepsState,
+    VisStateActions.layerVisConfigChange(getLayer(stepsState), {colorRange: customRange})
+  );
+  t.equal(
+    getLayer(stepsState).config.colorUI.colorRange.colorRangeConfig.steps,
+    customColors.length,
+    'should list palettes with the number of colors of the custom palette in use'
+  );
+
   // a custom palette with custom breaks is not kept
   const newState = CloneDeep(StateWFilesFiltersLayerColor.visState);
   const breaksState = reducer(
@@ -7639,6 +7694,24 @@ test('#visStateReducer -> LAYER_VIS_CONFIG_CHANGE. keep the custom palette a pre
     getLayer(breaksToPresetState).config.colorUI.colorRange.savedCustomPalette,
     undefined,
     'should not keep a palette that only comes with custom breaks'
+  );
+
+  // neither is the palette made to preview custom breaks, which has a name of its own
+  const previewLayerState = CloneDeep(StateWFilesFiltersLayerColor.visState);
+  const previewState = reducer(
+    previewLayerState,
+    VisStateActions.layerVisConfigChange(getLayer(previewLayerState), {
+      colorRange: {...customRange, name: 'color.customPalette.custom.value', colorMap: null}
+    })
+  );
+  const previewToPresetState = reducer(
+    previewState,
+    VisStateActions.layerVisConfigChange(getLayer(previewState), {colorRange: presetRange})
+  );
+  t.equal(
+    getLayer(previewToPresetState).config.colorUI.colorRange.savedCustomPalette,
+    undefined,
+    'should not keep a palette made to preview custom breaks'
   );
 
   t.end();

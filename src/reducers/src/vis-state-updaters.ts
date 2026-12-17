@@ -549,7 +549,9 @@ export function applyLayerConfigUpdater(
       delete changed.visConfig;
     }
 
-    if ('customPalettes' in changed) {
+    // a config without customPalettes leaves the kept custom palettes as they are
+    const changedProps: Record<string, unknown> = changed;
+    if (changedProps.customPalettes) {
       // the kept custom palettes are saved from colorUI, which is not a saved config itself
       const oldColorUI = oldLayer.config.colorUI;
       const newColorUI = newLayer.config.colorUI;
@@ -561,10 +563,10 @@ export function applyLayerConfigUpdater(
           ...accu,
           [prop]: savedCustomPalette ? {...rest, savedCustomPalette} : rest
         };
-      }, {});
+      }, {} as typeof oldColorUI);
       nextState = layerConfigChangeUpdater(nextState, layerConfigChange(oldLayer, {colorUI}));
-      delete changed.customPalettes;
     }
+    delete changedProps.customPalettes;
 
     Object.keys(oldLayer.visualChannels).forEach(channelName => {
       const channel = oldLayer.visualChannels[channelName];

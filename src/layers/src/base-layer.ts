@@ -17,6 +17,7 @@ import {
   CHANNEL_SCALES,
   CHANNEL_SCALE_SUPPORTED_FIELDS,
   DEFAULT_COLOR_UI,
+  DEFAULT_CUSTOM_PALETTE,
   DEFAULT_HIGHLIGHT_COLOR,
   DEFAULT_LAYER_LABEL,
   DEFAULT_TEXT_LABEL,
@@ -885,6 +886,32 @@ class Layer implements KeplerLayer {
     if (Object.keys(kept).length) {
       this.updateLayerConfig({colorUI: {...colorUI, ...kept}});
     }
+
+    // a custom palette comes with its own number of colors
+    Object.keys(newVisConfig).forEach(prop => {
+      const next = newVisConfig[prop] as ColorRange | undefined;
+      if (next && next.category === DEFAULT_CUSTOM_PALETTE.category && Array.isArray(next.colors)) {
+        this.syncColorUISteps(prop, next.colors.length);
+      }
+    });
+    return this;
+  }
+
+  // set the number of colors of the palette list, without changing the palette in use
+  syncColorUISteps(prop: string, steps: number) {
+    const {colorUI} = this.config;
+    const colorUIProp = colorUI[prop];
+    if (colorUIProp && steps > 0 && colorUIProp.colorRangeConfig.steps !== steps) {
+      this.updateLayerConfig({
+        colorUI: {
+          ...colorUI,
+          [prop]: {
+            ...colorUIProp,
+            colorRangeConfig: {...colorUIProp.colorRangeConfig, steps}
+          }
+        }
+      });
+    }
     return this;
   }
 
@@ -926,6 +953,12 @@ class Layer implements KeplerLayer {
       // if set colorRangeConfig to custom
       // initiate customPalette to be edited in the ui
       this.updateCustomPalette(newConfig, previous, prop);
+
+      // leaving the custom palette editor: the palette being edited may have another number
+      // of colors than the palette in use, which the palette list follows
+      if (newConfig.colorRangeConfig?.custom === false) {
+        this.syncColorUISteps(prop, visConfig[prop].colors.length);
+      }
     }
 
     return this;

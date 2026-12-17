@@ -429,12 +429,14 @@ export function updateColorRangeBySelectedPalette(oldColorRange, colorPalette, c
 }
 
 /**
- * Whether a color range is a custom palette that has no color map (no custom breaks)
+ * Whether a color range is a custom palette made in the palette editor, without custom breaks
  */
 export function isCustomColorPalette(colorRange?: ColorRange | null): boolean {
+  // a palette made for custom breaks has a color map, and a name of its own
   return Boolean(
     colorRange &&
       colorRange.category === DEFAULT_CUSTOM_PALETTE.category &&
+      colorRange.name === DEFAULT_CUSTOM_PALETTE.name &&
       !hasColorMap(colorRange)
   );
 }

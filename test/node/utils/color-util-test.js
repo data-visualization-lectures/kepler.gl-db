@@ -636,6 +636,11 @@ test('ColorUtil -> kept custom palette', t => {
     false,
     'a palette with custom breaks is not a custom palette on its own'
   );
+  t.equal(
+    isCustomColorPalette({...custom, name: 'color.customPalette.custom.value', colorMap: null}),
+    false,
+    'a palette made to preview custom breaks is not a custom palette on its own'
+  );
   t.equal(isCustomColorPalette(null), false, 'null is not a custom palette');
   t.equal(isCustomColorPalette(undefined), false, 'undefined is not a custom palette');
 
