@@ -334,7 +334,7 @@ export default {
       resolutionTitle: '解像度',
       resolutionDescription: '印刷には高解像度が適しています。',
       mapLegendTitle: '地図の凡例',
-      mapLegendAdd: '地図に判例を追加',
+      mapLegendAdd: '地図に凡例を追加',
       formatTitle: '出力形式',
       formatDescription: 'SVG では図形を編集できるベクターのまま出力します。',
       svgSplitUnsupported: '2画面表示のときは SVG を選べません。',
@@ -566,7 +566,7 @@ ${'```'}
   },
   header: {
     visibleLayers: '表示中のレイヤ',
-    layerLegend: 'レイヤ判例'
+    layerLegend: 'レイヤ凡例'
   },
   interactions: {
     tooltip: 'ツールチップ',
