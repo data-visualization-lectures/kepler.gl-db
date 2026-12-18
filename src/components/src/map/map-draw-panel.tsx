@@ -29,6 +29,7 @@ export type MapDrawPanelProps = {
   onToggleMapControl: (control: string) => void;
   onSetEditorMode: (mode: string) => void;
   onToggleEditorVisibility: () => void;
+  readOnly?: boolean;
   actionIcons: {[id: string]: React.ComponentType<Partial<BaseProps>>};
 };
 
@@ -52,6 +53,7 @@ function MapDrawPanelFactory(
       mapControls,
       onToggleMapControl,
       onSetEditorMode,
+      readOnly,
       actionIcons = defaultActionIcons
     }) => {
       const isActive = mapControls?.mapDraw?.active;
@@ -59,7 +61,8 @@ function MapDrawPanelFactory(
         () => onToggleMapControl('mapDraw'),
         [onToggleMapControl]
       );
-      if (!mapControls?.mapDraw?.show) {
+      // read-only maps (e.g. public shares) are view only: no drawing tools
+      if (!mapControls?.mapDraw?.show || readOnly) {
         return null;
       }
       return (

@@ -185,7 +185,7 @@ export const mapFieldsSelector = (props: KeplerGLProps, index = 0) => ({
   // uiState
   activeSidePanel: props.uiState.activeSidePanel,
   mapControls: props.uiState.mapControls,
-  readOnly: props.uiState.readOnly,
+  readOnly: Boolean(props.uiState.readOnly || props.readOnly),
   locale: props.uiState.locale,
   isLoadingIndicatorVisible: Number(props.visState.loadingIndicatorValue) > 0,
   sidePanelWidth: props.sidePanelWidth ? props.sidePanelWidth : DEFAULT_KEPLER_GL_PROPS.width,
