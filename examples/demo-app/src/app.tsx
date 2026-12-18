@@ -15,7 +15,6 @@ import { ScreenshotWrapper } from '@openassistant/ui';
 import {
   setStartScreenCapture,
   setScreenCaptured,
-  AiAssistantPanel,
   setMapBoundary
 } from '@kepler.gl/ai-assistant';
 import { panelBorderColor, theme } from '@kepler.gl/styles';
@@ -286,17 +285,6 @@ const StyledResizeHandle = styled(PanelResizeHandle)`
   cursor: row-resize;
 `;
 
-const StyledVerticalResizeHandle = styled(PanelResizeHandle)`
-  background-color: ${panelBorderColor};
-  width: 4px;
-  height: 100%;
-  cursor: row-resize;
-
-  &:hover {
-    background-color: #555;
-  }
-`;
-
 const App = props => {
   const {
     params: { id, provider } = {},
@@ -317,10 +305,6 @@ const App = props => {
 
   const isSqlPanelOpen = useSelector(
     state => duckDbPluginEnabled && state?.demo?.keplerGl?.map?.uiState.mapControls.sqlPanel?.active
-  );
-
-  const isAiAssistantPanelOpen = useSelector(
-    state => state?.demo?.keplerGl?.map?.uiState.mapControls.aiAssistant?.active
   );
 
   // Get map info to check availability for saving
@@ -1337,7 +1321,7 @@ const App = props => {
           >
             <div style={CONTAINER_STYLE}>
               <PanelGroup direction="horizontal">
-                <Panel defaultSize={isAiAssistantPanelOpen ? 70 : 100}>
+                <Panel defaultSize={100}>
                   <PanelGroup direction="vertical">
                     <Panel defaultSize={isSqlPanelOpen ? 60 : 100}>
                       <AutoSizer>
@@ -1370,14 +1354,6 @@ const App = props => {
                     )}
                   </PanelGroup>
                 </Panel>
-                {isAiAssistantPanelOpen && (
-                  <>
-                    <StyledVerticalResizeHandle />
-                    <Panel defaultSize={30} minSize={20}>
-                      <AiAssistantPanel />
-                    </Panel>
-                  </>
-                )}
               </PanelGroup>
             </div>
           </ScreenshotWrapper>
