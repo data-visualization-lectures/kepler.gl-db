@@ -795,7 +795,9 @@ const App = props => {
         return;
       }
       prevQueryRef.current = currentRef;
-      syncCurrentProjectId(targetProjectId);
+      // 読込が終わって上書きできると確認できるまでは、現在のプロジェクト id を持たない
+      // （確認できないままシェアしても、新規プロジェクトとして保存される）
+      syncCurrentProjectId(null);
 
       const doLoadProjectById = async () => {
         try {
@@ -805,19 +807,21 @@ const App = props => {
             dispatch,
             cloudProviders: CLOUD_PROVIDERS
           });
-          if (loaded) {
-            // 開いたプロジェクトを上書きできるときだけ現在のプロジェクト id として覚える
-            const header = getToolHeader() as any;
-            const context =
-              header && typeof header.getProjectContext === 'function'
-                ? await header.getProjectContext()
-                : null;
-            if (context && context.projectId === targetProjectId) {
-              syncCurrentProjectId(getOverwritableProjectId(context, targetProjectId));
-            }
+          if (!loaded) {
+            syncCurrentProjectId(null);
+            return;
           }
+          // tool-header の context が開いたプロジェクトと一致し、上書きできるときだけ id を覚える。
+          // provider の downloadMap で読み込んだ場合などは context が一致せず null になる
+          const header = getToolHeader() as any;
+          const context =
+            header && typeof header.getProjectContext === 'function'
+              ? await header.getProjectContext()
+              : null;
+          syncCurrentProjectId(getOverwritableProjectId(context, targetProjectId));
         } catch (err: any) {
           console.error(`[App] Failed to load project from ${sourceLabel}:`, err);
+          syncCurrentProjectId(null);
         }
       };
 
