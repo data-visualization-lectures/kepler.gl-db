@@ -74,7 +74,7 @@ function CustomMapControlFactory(
   ];
 
   const CustomMapControl = props => {
-    const showEffects = Boolean(props.mapControls?.effect?.active);
+    const showEffects = Boolean(props.mapControls?.effect?.active) && !props.readOnly;
     return (
       <StyledMapControlOverlay top={props.top} rightPanelVisible={showEffects}>
         <StyledMapControlPanel>

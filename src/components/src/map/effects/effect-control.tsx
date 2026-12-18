@@ -16,6 +16,7 @@ interface EffectControlIcons {
 export type EffectControlProps = {
   mapControls: MapControls;
   onToggleMapControl: (control: string) => void;
+  readOnly?: boolean;
   actionIcons: EffectControlIcons;
 };
 
@@ -31,6 +32,7 @@ export default function EffectControlFactory(
   const EffectControl = ({
     mapControls,
     onToggleMapControl,
+    readOnly,
     actionIcons = defaultActionIcons
   }: EffectControlProps) => {
     const onClick = useCallback(
@@ -41,7 +43,8 @@ export default function EffectControlFactory(
       [onToggleMapControl]
     );
 
-    const showControl = mapControls?.effect?.show;
+    // read-only maps (e.g. public shares) are view only: no effect editing
+    const showControl = mapControls?.effect?.show && !readOnly;
     if (!showControl) {
       return null;
     }
