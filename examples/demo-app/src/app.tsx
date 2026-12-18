@@ -49,6 +49,7 @@ import {
   resolveProjectLoadTarget,
   resolveShareLoadTarget
 } from './utils/project-flow';
+import {getOverwritableProjectId} from './utils/project-overwrite';
 
 import {
   loadCloudMap,
@@ -582,8 +583,8 @@ const App = props => {
             appName: 'kepler-gl',
             apiBaseUrl: 'https://api.dataviz.jp',  // 新APIを明示的に指定
             largeUploadEnabled: true,
-            onProjectLoad: async (projectData) => {
-              console.log('[App] onProjectLoad callback called with projectData:', projectData);
+            onProjectLoad: async (projectData, meta) => {
+              console.log('[App] onProjectLoad callback called with projectData:', projectData, 'meta:', meta);
               try {
                 await restoreSavedProjectData({
                   projectData,
@@ -594,20 +595,17 @@ const App = props => {
                 return;
               }
 
-              // モーダルから読込された時の project_id 取得
-              // tool-header は _currentSelectedProjectId に project_id を保存している
-              const header = getToolHeader();
-              const projectId = header?._currentSelectedProjectId;
-              console.log('[App] Got projectId from header._currentSelectedProjectId:', projectId);
+              // 上書きできるプロジェクトのときだけ現在のプロジェクト id として覚える
+              syncCurrentProjectId(getOverwritableProjectId(meta));
 
-              if (projectId) {
-                syncCurrentProjectId(projectId);
+              // 開いているプロジェクトのパーマリンクに URL を更新する（上書き可否に関係なく）
+              const openedProjectId =
+                typeof meta?.projectId === 'string' ? meta.projectId.trim() : '';
+              if (openedProjectId) {
                 // パーマリンク形式に統一: /projects/{projectId}
-                const permalink = `/projects/${projectId}`;
-                window.history.replaceState({ projectId }, projectId, permalink);
+                const permalink = `/projects/${openedProjectId}`;
+                window.history.replaceState({ projectId: openedProjectId }, openedProjectId, permalink);
                 console.log('[App] Updated URL to permalink from onProjectLoad:', permalink);
-              } else {
-                console.warn('[App] onProjectLoad: projectId not found in header._currentSelectedProjectId');
               }
             },
             onProjectSave: (meta) => {
@@ -797,18 +795,33 @@ const App = props => {
         return;
       }
       prevQueryRef.current = currentRef;
-      syncCurrentProjectId(targetProjectId);
+      // 読込が終わって上書きできると確認できるまでは、現在のプロジェクト id を持たない
+      // （確認できないままシェアしても、新規プロジェクトとして保存される）
+      syncCurrentProjectId(null);
 
       const doLoadProjectById = async () => {
         try {
-          await loadProjectById({
+          const loaded = await loadProjectById({
             projectId: targetProjectId,
             sourceLabel,
             dispatch,
             cloudProviders: CLOUD_PROVIDERS
           });
+          if (!loaded) {
+            syncCurrentProjectId(null);
+            return;
+          }
+          // tool-header の context が開いたプロジェクトと一致し、上書きできるときだけ id を覚える。
+          // provider の downloadMap で読み込んだ場合などは context が一致せず null になる
+          const header = getToolHeader() as any;
+          const context =
+            header && typeof header.getProjectContext === 'function'
+              ? await header.getProjectContext()
+              : null;
+          syncCurrentProjectId(getOverwritableProjectId(context, targetProjectId));
         } catch (err: any) {
           console.error(`[App] Failed to load project from ${sourceLabel}:`, err);
+          syncCurrentProjectId(null);
         }
       };
 
