@@ -778,3 +778,30 @@ test('Components -> ChannelByValueSelector -> radius channel -> description', t 
   );
   t.end();
 });
+
+test('Components -> ChannelByValueSelector -> scale heading is localized for each channel property', t => {
+  const state = cloneDeep(StateWFilesFiltersLayerColor);
+  const {datasets, layers} = state.visState;
+  const fields = datasets[layers[0].config.dataId].fields;
+  const numericField = fields.find(f => f.type === 'integer');
+
+  const headings = {
+    radius: {en: 'Radius Scale', ja: '半径のスケール'},
+    height: {en: 'Height Scale', ja: '高さのスケール'},
+    weight: {en: 'Weight Scale', ja: '重みのスケール'},
+    coverage: {en: 'Coverage Scale', ja: 'カバー率のスケール'},
+    stroke: {en: 'Stroke Scale', ja: '線のスケール'}
+  };
+
+  Object.keys(headings).forEach(property => {
+    ['en', 'ja'].forEach(locale => {
+      const wrapper = mountRadiusChannel(state, numericField, locale, {property});
+      t.equal(
+        wrapper.find(DimensionScaleSelector).find('label.side-panel-panel__label').at(0).text(),
+        headings[property][locale],
+        `should render the ${locale} scale heading for the ${property} channel`
+      );
+    });
+  });
+  t.end();
+});
