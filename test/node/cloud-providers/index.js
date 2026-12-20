@@ -3,3 +3,4 @@
 
 import './dataviz-provider-test';
 import './project-overwrite-test';
+import './map-replacement-test';
