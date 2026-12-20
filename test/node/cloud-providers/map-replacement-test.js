@@ -4,6 +4,7 @@
 import test from 'tape';
 import {ActionTypes, wrapTo} from '@kepler.gl/actions';
 import {
+  getDetachedLocation,
   getMapReplacementSource,
   mapReplacementMiddleware,
   setMapReplacedHandler
@@ -104,5 +105,37 @@ test('mapReplacementMiddleware: handler は next の後に呼ばれる', t => {
   mapReplacementMiddleware({})(() => order.push('next'))(loadFilesSuccess([keplerJsonFile]));
   t.deepEqual(order, ['next', 'handler']);
   setMapReplacedHandler(null);
+  t.end();
+});
+
+test('getDetachedLocation: /projects/<id> は / へ移動する', t => {
+  t.deepEqual(getDetachedLocation('/projects/abc', ''), {pathname: '/', search: ''});
+  t.deepEqual(getDetachedLocation('/projects/abc', '?lang=en'), {pathname: '/', search: '?lang=en'});
+  t.end();
+});
+
+test('getDetachedLocation: ?projectId は外し、ほかのクエリは残す', t => {
+  t.deepEqual(getDetachedLocation('/', '?projectId=abc&lang=en'), {
+    pathname: '/',
+    search: '?lang=en'
+  });
+  t.deepEqual(getDetachedLocation('/demo/earthquakes', '?projectId=abc'), {
+    pathname: '/demo/earthquakes',
+    search: ''
+  });
+  t.end();
+});
+
+test('getDetachedLocation: 値の無いクエリのキーは残る', t => {
+  const result = getDetachedLocation('/projects/abc', '?auth_debug');
+  t.equal(result.pathname, '/');
+  t.ok(new URLSearchParams(result.search).has('auth_debug'), 'auth_debug のキーが残る');
+  t.ok(result.search.startsWith('?'), '? で始まる');
+  t.end();
+});
+
+test('getDetachedLocation: プロジェクトを指さない URL は null', t => {
+  t.equal(getDetachedLocation('/demo/earthquakes', '?lang=en'), null);
+  t.equal(getDetachedLocation('/', ''), null);
   t.end();
 });

@@ -51,7 +51,7 @@ import {
   resolveShareLoadTarget
 } from './utils/project-flow';
 import {getOverwritableProjectId} from './utils/project-overwrite';
-import {setMapReplacedHandler} from './utils/map-replacement';
+import {getDetachedLocation, setMapReplacedHandler} from './utils/map-replacement';
 
 import {
   loadCloudMap,
@@ -452,8 +452,13 @@ const App = props => {
         });
       }
 
-      if (window.location.pathname.startsWith('/projects/')) {
-        dispatch(replace('/'));
+      // プロジェクトを指す URL（/projects/<id> や ?projectId=<id>）から、プロジェクトの指定だけを外す
+      const detachedLocation = getDetachedLocation(
+        window.location.pathname,
+        window.location.search
+      );
+      if (detachedLocation) {
+        dispatch(replace(detachedLocation));
       }
     });
 

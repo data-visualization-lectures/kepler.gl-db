@@ -63,3 +63,25 @@ export const mapReplacementMiddleware = () => (next: (action: any) => any) => (a
   }
   return result;
 };
+
+export type DetachedLocation = {pathname: string; search: string};
+
+/**
+ * 地図を置き換えたあとに移動する URL を返す。
+ * プロジェクトを指す URL（パスが `/projects/` で始まる、またはクエリに `projectId` がある）でなければ null。
+ * `projectId` 以外のクエリ（`lang` や `auth_debug` など）は残す。
+ */
+export function getDetachedLocation(pathname: string, search: string): DetachedLocation | null {
+  const isProjectPath = pathname.startsWith('/projects/');
+  const params = new URLSearchParams(search);
+  if (!isProjectPath && !params.has('projectId')) {
+    return null;
+  }
+
+  params.delete('projectId');
+  const rest = params.toString();
+  return {
+    pathname: isProjectPath ? '/' : pathname,
+    search: rest ? `?${rest}` : ''
+  };
+}
