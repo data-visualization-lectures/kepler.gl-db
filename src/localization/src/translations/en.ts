@@ -699,7 +699,34 @@ ${'```'}
     addTilesetText: 'Add Tileset',
     preset: 'Preset',
     presetPlaceholder: 'Choose a preset or enter a URL below',
-    presetAttribution: 'Source'
+    presetAttribution: 'Source',
+    type: 'Tileset Type',
+    vectorTile: 'Vector Tile',
+    rasterTile: 'Raster Tile',
+    wms: 'WMS',
+    name: 'Name',
+    namePlaceholder: 'Name your tileset',
+    url: 'Tileset URL',
+    metadataUrl: 'Tileset metadata URL',
+    metadataPlaceholder: 'Tileset metadata',
+    vectorDescription: 'Requires {x}, {y}, {z} placeholders in URL or .pmtiles extension.',
+    metadataDescription: 'Optional, but recommended. Supports json, txt',
+    metadataLoadingFailed: 'Metadata loading failed: {status} {statusText}',
+    useRasterForm: 'For .pmtiles in raster format, please use the Raster Tile form.',
+    useVectorForm: 'For .pmtiles in mvt format, please use the Vector Tile form.',
+    invalidRasterServers: 'Provide valid raster tile server urls to support STAC and elevations.',
+    rasterDocumentation: 'Open Raster Tile Layer documentation',
+    rasterDescription:
+      'Supports raster .pmtiles and image tiles with {xyzTemplate} URL. Limited support for STAC Items and Collections.',
+    rasterServers: 'Raster tile servers',
+    rasterServersPlaceholder: 'Raster tile servers (separated by commas)',
+    rasterServersDescription:
+      'Raster tile server URLs for Cloud Optimized GeoTIFF tilesets and elevation.',
+    wmsNamePlaceholder: 'Name your WMS layer',
+    wmsUrl: 'WMS URL',
+    wmsUrlPlaceholder: 'Enter WMS URL',
+    wmsDescription: 'Provide a valid WMS service URL.',
+    unknownError: 'Unknown error'
   },
   geocoder: {
     title: 'Enter an address or coordinates, ex 37.79,-122.40'

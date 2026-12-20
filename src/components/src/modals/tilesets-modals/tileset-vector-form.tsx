@@ -2,9 +2,11 @@
 // Copyright contributors to the kepler.gl project
 
 import React, {useCallback, useEffect, useState, useMemo, useRef} from 'react';
+import {useIntl} from 'react-intl';
 import styled from 'styled-components';
 
 import {isPMTilesUrl} from '@kepler.gl/common-utils';
+import {FormattedMessage} from '@kepler.gl/localization';
 import {
   DatasetType,
   PMTilesType,
@@ -79,10 +81,15 @@ type TilesetVectorFormProps = {
 };
 
 const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
+  const intl = useIntl();
   const [tileName, setTileName] = useState<string>('');
   const [tileUrl, setTileUrl] = useState<string>('');
   const [metadataUrl, setMetadataUrl] = useState<string | null>('');
-  const [initialFetchError, setInitialFetchError] = useState<Error | null>(null);
+  // the failed response is kept so the message is translated when the error is shown
+  const [initialFetchError, setInitialFetchError] = useState<{
+    status: number;
+    statusText: string;
+  } | null>(null);
   const [preset, setPreset] = useState<TilesetPreset | null>(null);
   // a preset comes with its own name, don't replace it with the name from the metadata
   const keepTileNameRef = useRef<boolean>(false);
@@ -150,9 +157,7 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
           setInitialFetchError(null);
           setMetadataUrl(potentialMetadataUrl);
         } else {
-          setInitialFetchError(
-            new Error(`Metadata loading failed: ${resp.status} ${resp.statusText}`)
-          );
+          setInitialFetchError({status: resp.status, statusText: resp.statusText});
         }
       } else {
         setInitialFetchError(null);
@@ -183,13 +188,16 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
   }
 
   useEffect(() => {
+    const fetchError = initialFetchError
+      ? new Error(intl.formatMessage({id: 'tilesetSetup.metadataLoadingFailed'}, initialFetchError))
+      : null;
     if (tileName && tileUrl) {
       if (metadata?.pmtilesType === PMTilesType.RASTER) {
         return setResponse({
           metadata,
           dataset: null,
           loading,
-          error: new Error('For .pmtiles in raster format, please use the Raster Tile form.')
+          error: new Error(intl.formatMessage({id: 'tilesetSetup.useRasterForm'}))
         });
       }
 
@@ -204,17 +212,18 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
         metadata,
         dataset,
         loading,
-        error: metaError || initialFetchError
+        error: metaError || fetchError
       });
     } else {
       setResponse({
         metadata,
         dataset: null,
         loading,
-        error: metaError || initialFetchError
+        error: metaError || fetchError
       });
     }
   }, [
+    intl,
     setResponse,
     metadata,
     loading,
@@ -243,37 +252,45 @@ const TilesetVectorForm: React.FC<TilesetVectorFormProps> = ({setResponse}) => {
         onSelect={onPresetSelect}
       />
       <div>
-        <label htmlFor="tileset-name">Name</label>
+        <label htmlFor="tileset-name">
+          <FormattedMessage id="tilesetSetup.name" />
+        </label>
         <InputLight
           id="tileset-name"
-          placeholder="Name your tileset"
+          placeholder={intl.formatMessage({id: 'tilesetSetup.namePlaceholder'})}
           value={tileName}
           onChange={onTileNameChange}
         />
       </div>
       <div>
-        <label htmlFor="tile-url">Tileset URL</label>
+        <label htmlFor="tile-url">
+          <FormattedMessage id="tilesetSetup.url" />
+        </label>
         <InputLight
           id="tile-url"
-          placeholder="Tileset URL"
+          placeholder={intl.formatMessage({id: 'tilesetSetup.url'})}
           value={tileUrl}
           onChange={onTileUrlChange}
         />
         <TilesetInputDescription>
-          Requires &#123;x&#125;, &#123;y&#125;, &#123;z&#125; placeholders in URL or .pmtile
-          extension.
+          <FormattedMessage
+            id="tilesetSetup.vectorDescription"
+            values={{x: '{x}', y: '{y}', z: '{z}'}}
+          />
         </TilesetInputDescription>
       </div>
       <div>
-        <label htmlFor="tile-metadata">Tileset metadata URL</label>
+        <label htmlFor="tile-metadata">
+          <FormattedMessage id="tilesetSetup.metadataUrl" />
+        </label>
         <InputLight
           id="tile-metadata"
-          placeholder="Tileset metadata"
+          placeholder={intl.formatMessage({id: 'tilesetSetup.metadataPlaceholder'})}
           value={metadataUrl ?? undefined}
           onChange={onTileMetaUrlChange}
         />
         <TilesetInputDescription>
-          Optional, but recommended. Supports json, txt
+          <FormattedMessage id="tilesetSetup.metadataDescription" />
         </TilesetInputDescription>
       </div>
     </TilesetInputContainer>
