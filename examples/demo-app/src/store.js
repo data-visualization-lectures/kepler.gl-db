@@ -13,13 +13,18 @@ import {enhanceReduxMiddleware} from '@kepler.gl/reducers';
 import Window from 'global/window';
 
 import demoReducer from './reducers/index';
+import {mapReplacementMiddleware} from './utils/map-replacement';
 
 const reducers = combineReducers({
   demo: demoReducer,
   routing: routerReducer
 });
 
-export const middlewares = enhanceReduxMiddleware([thunk, routerMiddleware(browserHistory)]);
+export const middlewares = enhanceReduxMiddleware([
+  thunk,
+  routerMiddleware(browserHistory),
+  mapReplacementMiddleware
+]);
 
 if (NODE_ENV === 'local') {
   // Redux logger

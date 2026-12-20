@@ -6,6 +6,7 @@ import AutoSizer from 'react-virtualized/dist/commonjs/AutoSizer';
 import styled, { ThemeProvider, StyleSheetManager } from 'styled-components';
 import Window from 'global/window';
 import { connect, useDispatch } from 'react-redux';
+import { replace } from 'react-router-redux';
 import cloneDeep from 'lodash/cloneDeep';
 import isEqual from 'lodash/isEqual';
 import { useSelector } from 'react-redux';
@@ -50,6 +51,7 @@ import {
   resolveShareLoadTarget
 } from './utils/project-flow';
 import {getOverwritableProjectId} from './utils/project-overwrite';
+import {getDetachedLocation, setMapReplacedHandler} from './utils/map-replacement';
 
 import {
   loadCloudMap,
@@ -428,6 +430,42 @@ const App = props => {
       datavizProvider.setCurrentProjectId(projectId);
     }
   }, []);
+
+  // 地図全体を置き換える読込（kepler.gl の JSON、config つきサンプル）が成功したら、
+  // 開いていたプロジェクトとの紐づけを外す（そのままシェアや保存をして上書きしないため）
+  useEffect(() => {
+    if (publicShareView) {
+      return undefined;
+    }
+
+    setMapReplacedHandler(({ sourceType, sourceName }) => {
+      syncCurrentProjectId(null);
+      // ブラウザの「戻る」で /projects/<id> に戻ったとき、ルートの effect がプロジェクトを読み直す
+      prevQueryRef.current = null;
+
+      const header = getToolHeader() as any;
+      if (header && typeof header.setProjectContext === 'function') {
+        header.setProjectContext({
+          sourceType,
+          sourceName: sourceName ?? null,
+          canOverwrite: false
+        });
+      }
+
+      // プロジェクトを指す URL（/projects/<id> や ?projectId=<id>）から、プロジェクトの指定だけを外す
+      const detachedLocation = getDetachedLocation(
+        window.location.pathname,
+        window.location.search
+      );
+      if (detachedLocation) {
+        dispatch(replace(detachedLocation));
+      }
+    });
+
+    return () => {
+      setMapReplacedHandler(null);
+    };
+  }, [dispatch, publicShareView, syncCurrentProjectId]);
 
   const updateAppLayoutOffset = useCallback(() => {
     if (publicShareView) {
