@@ -23,36 +23,19 @@ export function decodeJwtSubject(token: string | null) {
   }
 }
 
-// /api/projects/:id?include_meta=1 also returns public and group projects to
-// users who do not own them, so only the owner may publish (and overwrite) the
-// share. Returns the project data for the owner, otherwise null.
-export function readOwnedProjectData(envelope: unknown, userId: string | null) {
-  const record = envelope as {
-    data?: unknown;
-    project?: { user_id?: unknown };
-  } | null;
-  const ownerId = record?.project?.user_id;
-  if (!userId || typeof ownerId !== "string" || ownerId !== userId) {
-    return null;
-  }
-  return record?.data ?? null;
+// /api/projects/:id also returns public and group projects to users who do
+// not own them, so only the owner may publish (and overwrite) the share.
+// `projectRow` is the project's row in the `projects` table.
+export function isProjectOwner(projectRow: unknown, userId: string | null) {
+  const ownerId = (projectRow as { user_id?: unknown } | null)?.user_id;
+  return Boolean(userId) && typeof ownerId === "string" && ownerId === userId;
 }
 
-export function cloneJson<T>(value: T): T {
-  return JSON.parse(JSON.stringify(value));
-}
-
-export function resolveShareTitle(
-  projectData: Record<string, unknown>,
-  fallbackTitle: string,
-) {
-  const info = projectData.info && typeof projectData.info === "object"
-    ? projectData.info as Record<string, unknown>
-    : null;
+// The title the client sent (the map's title), then the project's name.
+export function resolveShareTitle(fallbackTitle: string, projectName: unknown) {
   const candidates = [
-    typeof info?.title === "string" ? info.title : "",
     fallbackTitle,
-    "kepler.gl",
+    typeof projectName === "string" ? projectName : "",
   ];
 
   return candidates.map((value) => String(value || "").trim()).find(Boolean) ||
