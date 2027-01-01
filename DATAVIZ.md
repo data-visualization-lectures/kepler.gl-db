@@ -24,6 +24,8 @@
    - Header: `X-Dataviz-Authorization: Bearer <dataviz access token>`
    - Body: `{ projectId, fallbackTitle }`
 3. Edge Function が `api.dataviz.jp` の保存プロジェクトを読み、`kepler_gl_shares` を `source_project_id` 単位で更新する。
+   - 保存プロジェクトの JSON は数十 MB になるので、Edge Function はパースしない。`api.dataviz.jp` のレスポンスをストリームのまま Storage へ渡す（Edge Function の上限はメモリ 256MB・CPU 2 秒）。
+   - 所有者とプロジェクト名は `projects` テーブルの行から読む。タイトルはクライアントが送る `fallbackTitle`、なければプロジェクト名。
 4. 公開 URL は `https://kepler-gl.dataviz.jp/shares/<id>`。
 
 実装: `examples/demo-app/src/cloud-providers/dataviz/dataviz-provider.js`

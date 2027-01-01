@@ -1,13 +1,12 @@
 import {
   buildShareUrl,
-  cloneJson,
   decodeJwtSubject,
   getProjectApiErrorCode,
   getProjectApiPublicMessage,
   getProjectApiPublicStatus,
+  isProjectOwner,
   normalizeShareOrigin,
   readDatavizAccessToken,
-  readOwnedProjectData,
   resolveShareTitle,
 } from "./publish-utils.ts";
 
@@ -52,12 +51,6 @@ function assertEquals(actual: unknown, expected: unknown) {
   }
 }
 
-function assertNotEquals(actual: unknown, expected: unknown) {
-  if (actual === expected) {
-    throw new Error(`Expected values to differ, got ${String(actual)}`);
-  }
-}
-
 Deno.test("decodeJwtSubject extracts sub from url-safe base64 payload", () => {
   const token = createJwtPayload({ sub: "user-123", role: "member" });
 
@@ -70,46 +63,20 @@ Deno.test("decodeJwtSubject returns null for invalid tokens", () => {
   assertEquals(decodeJwtSubject(createJwtPayload({ sub: 123 })), null);
 });
 
-Deno.test("readOwnedProjectData returns the project data only to its owner", () => {
-  const data = { config: { visState: {} } };
-  const envelope = { data, project: { user_id: "user-123" } };
+Deno.test("isProjectOwner accepts only the owner of the project row", () => {
+  const row = { id: "project-1", user_id: "user-123" };
 
-  assertEquals(readOwnedProjectData(envelope, "user-123"), data);
-  assertEquals(readOwnedProjectData(envelope, "other-user"), null);
-  assertEquals(readOwnedProjectData(envelope, null), null);
+  assertEquals(isProjectOwner(row, "user-123"), true);
+  assertEquals(isProjectOwner(row, "other-user"), false);
+  assertEquals(isProjectOwner(row, null), false);
+  assertEquals(isProjectOwner({ id: "project-1" }, "user-123"), false);
+  assertEquals(isProjectOwner(null, "user-123"), false);
 });
 
-Deno.test("readOwnedProjectData rejects responses without an owner", () => {
-  assertEquals(readOwnedProjectData({ config: {} }, "user-123"), null);
-  assertEquals(readOwnedProjectData({ data: {}, project: {} }, "user-123"), null);
-  assertEquals(readOwnedProjectData(null, "user-123"), null);
-});
-
-Deno.test("cloneJson returns detached JSON-safe data", () => {
-  const source = {
-    info: {
-      title: "Original",
-    },
-  };
-  const cloned = cloneJson(source);
-
-  cloned.info.title = "Changed";
-
-  assertEquals(source.info.title, "Original");
-  assertEquals(cloned.info.title, "Changed");
-  assertNotEquals(cloned, source);
-});
-
-Deno.test("resolveShareTitle prefers project title, fallback title, then default", () => {
-  assertEquals(
-    resolveShareTitle({ info: { title: " Project title " } }, "Fallback"),
-    "Project title",
-  );
-  assertEquals(
-    resolveShareTitle({ info: { title: "   " } }, " Fallback title "),
-    "Fallback title",
-  );
-  assertEquals(resolveShareTitle({}, ""), "kepler.gl");
+Deno.test("resolveShareTitle prefers the sent title, the project name, then default", () => {
+  assertEquals(resolveShareTitle(" Map title ", "Project name"), "Map title");
+  assertEquals(resolveShareTitle("   ", " Project name "), "Project name");
+  assertEquals(resolveShareTitle("", null), "kepler.gl");
 });
 
 Deno.test("normalizeShareOrigin applies default and removes trailing slashes", () => {
